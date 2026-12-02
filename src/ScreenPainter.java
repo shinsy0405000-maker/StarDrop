@@ -113,7 +113,13 @@ abstract class ScreenPainter extends PanelPainter {
         }
         if (state == LOADING) drawBusy(g, w, h);
         if (showFps) Ui.text(g, "FPS " + fps, w - 90, h - 40, Ui.font(13, Font.BOLD, true, 0), Ui.MINT);
-        widgets = covered ? overlay : hud;
+
+        // 3층: 알림 (업적, 새 스킨, 새 버전). 무엇이 열려 있든 맨 위에 뜨고, 누를 수 있다
+        List<Widget> toast = notices.layout(g, w, 76, anim);
+        drawWidgets(g, toast, true);
+        List<Widget> active = new ArrayList<>(covered ? overlay : hud);
+        active.addAll(toast);                     // 마지막에 넣어야 먼저 눌린다
+        widgets = active;
     }
 
     /** 버튼들을 그린다. interactive 가 아니면(위에 다른 판이 덮였으면) 마우스를 올려도 반응하지 않는다 */

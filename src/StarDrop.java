@@ -31,7 +31,14 @@ public class StarDrop extends Controls {
         setBackground(Ui.VOID);
         setFocusable(true);
         Progress.load(progress);
-        skin = SkinStore.selected(totalStars());
+        int stars = totalStars();
+        skin = SkinStore.parcel(stars);
+        launcher = SkinStore.launcher(stars);
+        goal = SkinStore.goal(stars);
+        AchievementStore.check(progress);         // 예전 기록으로 이미 채운 업적은 조용히 달성 처리 (알림 없이)
+        // 새 버전이 있으면 알림 (누르면 내려받는 페이지가 열린다)
+        UpdateCheck.start((version, url) -> notices.add(Lang.f("새 버전이 나왔어요 (v%s)", version),
+                Lang.t("눌러서 내려받는 페이지 열기"), new java.awt.Color(120, 190, 255), 12, () -> BugReport.browse(url)));
         installInput();
         showTitle();
         if (!GraphicsEnvironment.isHeadless()) GameLoop.start(this::frame);
@@ -185,9 +192,22 @@ public class StarDrop extends Controls {
         int stars = totalStars();
         SwingUtilities.invokeLater(() -> {
             SkinPicker.open(this, stars, picked -> {
-                skin = picked;
+                if (picked instanceof Skin s) skin = s;
+                else if (picked instanceof LauncherSkin l) launcher = l;
+                else if (picked instanceof GoalSkin gs) goal = gs;
                 repaint();
             });
+            requestFocusInWindow();
+        });
+    }
+
+    /** 업적 창 */
+    protected void openAchievements() {
+        thrusting = false;
+        mouseDown = false;
+        armed = false;
+        SwingUtilities.invokeLater(() -> {
+            AchievementWindow.open(this, progress);
             requestFocusInWindow();
         });
     }

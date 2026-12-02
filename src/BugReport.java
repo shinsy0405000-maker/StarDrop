@@ -133,7 +133,8 @@ final class BugReport {
         return URLEncoder.encode(s, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
-    private static boolean browse(String url) {
+    /** 기본 웹 브라우저로 주소를 연다 (못 열면 false). 새 버전 알림에서도 쓴다 */
+    static boolean browse(String url) {
         try {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
                 Desktop.getDesktop().browse(new URI(url));

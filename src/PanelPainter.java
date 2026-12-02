@@ -50,21 +50,31 @@ abstract class PanelPainter extends TitlePainter {
         }
 
         // 고른 단계의 구역 16개 (CSS: grid, 칸 최소 폭 168, 높이 108, 간격 10)
+        // 창이 낮으면 아래 버튼이 잘리지 않게: 칸을 좁혀 한 줄에 더 넣고(168 → 140 → 120), 그래도 모자라면 칸 높이를 줄인다(최소 96)
         double gridY = tabY + tabH + 16, avail = w - padX * 2;
-        int cols = Math.max(1, (int) ((avail + 10) / (168 + 10)));
+        double bh = 10 + Ui.lineHeight(g, Ui.font(15, Ui.MEDIUM, false, 0)) + 10 + 2;
+        double room = h - padY - bh - 22 - gridY + 10;            // 구역 칸들이 쓸 수 있는 높이 (+10: 마지막 줄엔 간격이 없다)
+        int cols = 1;
+        double tileH = 108;
+        for (int minW : new int[]{168, 140, 120}) {
+            cols = Math.max(1, (int) ((avail + 10) / (minW + 10)));
+            if (((Campaign.STAGES + cols - 1) / cols) * (108 + 10) <= room) break;
+        }
+        int rowsNeeded = (Campaign.STAGES + cols - 1) / cols;
+        tileH = Ui.clamp(room / rowsNeeded - 10, 96, 108);
         double tileW = (avail - (cols - 1) * 10) / cols;
         for (int s = 0; s < Campaign.STAGES; s++) {
             final int index = listChapter * Campaign.STAGES + s;
             boolean locked = index > 0 && progress[index - 1] == 0 && progress[index] == 0;
             String status = locked ? Lang.t("잠김") : progress[index] > 0 ? stars(progress[index] - 1) : Lang.t("미배달");
-            double x = padX + (s % cols) * (tileW + 10), y = gridY + (s / cols) * (108 + 10);
-            out.add(new LevelTile(new Rectangle2D.Double(x, y, tileW, 108), String.format("%02d", s + 1),
+            double x = padX + (s % cols) * (tileW + 10), y = gridY + (s / cols) * (tileH + 10);
+            out.add(new LevelTile(new Rectangle2D.Double(x, y, tileW, tileH), String.format("%02d", s + 1),
                     Lang.t(Campaign.config(index).name), status, progress[index] > 0, locked, () -> startCampaign(index)));
         }
         int rows = (Campaign.STAGES + cols - 1) / cols;
-        double by = gridY + rows * 118 - 10 + 22, bx = padX, bh = 10 + Ui.lineHeight(g, Ui.font(15, Ui.MEDIUM, false, 0)) + 10 + 2;
-        String[] labels = {Lang.t("처음 화면"), Lang.t("무한 배달"), Lang.t("스킨"), Lang.t("버그 제보"), Lang.t("후원하기")};
-        Runnable[] actions = {this::showTitle, this::startEndless, this::openSkins, this::openBugReport, this::openDonate};
+        double by = gridY + rows * (tileH + 10) - 10 + 22, bx = padX;
+        String[] labels = {Lang.t("처음 화면"), Lang.t("무한 배달"), Lang.t("스킨"), Lang.t("업적"), Lang.t("버그 제보"), Lang.t("후원하기")};
+        Runnable[] actions = {this::showTitle, this::startEndless, this::openSkins, this::openAchievements, this::openBugReport, this::openDonate};
         for (int i = 0; i < labels.length; i++) {
             double bw = Button.widthFor(g, labels[i], null, 15, Ui.MEDIUM, 16);
             out.add(new Button(new Rectangle2D.Double(bx, by, bw, bh), labels[i], null, 15, Ui.MEDIUM, false, false, new Color(14, 15, 38, 217), actions[i]));

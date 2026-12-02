@@ -1,32 +1,51 @@
 import java.util.prefs.Preferences;
 
 /**
- * 스킨 저장: 지금 쓰는 스킨, 넣은 코드, 이 컴퓨터의 기기 번호.
+ * 스킨 저장: 종류마다 지금 쓰는 스킨(소포, 발사대, 도착지), 넣은 코드, 이 컴퓨터의 기기 번호.
  * 진행 상황(Progress)과 같은 곳(Preferences 의 "stardrop")에 저장한다.
  */
 final class SkinStore {
     private SkinStore() { }
 
-    private static final String SELECTED = "skin", CODES = "skinCodes", DEVICE = "deviceId";
+    private static final String CODES = "skinCodes", DEVICE = "deviceId";
 
     private static Preferences prefs() {
         return Preferences.userRoot().node("stardrop");
     }
 
-    /** 저장해 둔 스킨. 없거나, 그 사이 잠겨 버렸으면 기본 스킨 */
-    static Skin selected(int totalStars) {
-        try {
-            Skin s = Skin.byId(prefs().get(SELECTED, Skin.CLASSIC.id));
-            if (s != null && unlocked(s, totalStars)) return s;
-        } catch (Exception e) {
-            // 저장소를 못 읽으면 기본 스킨
-        }
-        return Skin.CLASSIC;
+    /** 종류마다 저장 칸 이름 (소포는 예전 이름 "skin" 그대로) */
+    private static String key(Cosmetic c) {
+        return c instanceof LauncherSkin ? "skinLauncher" : c instanceof GoalSkin ? "skinGoal" : "skin";
     }
 
-    static void select(Skin skin) {
+    /** 저장해 둔 소포 스킨. 없거나, 그 사이 잠겨 버렸으면 기본 */
+    static Skin parcel(int totalStars) {
+        return saved(Skin.CLASSIC, Skin.byId(read(Skin.CLASSIC)), totalStars);
+    }
+
+    static LauncherSkin launcher(int totalStars) {
+        return saved(LauncherSkin.CLASSIC, LauncherSkin.byId(read(LauncherSkin.CLASSIC)), totalStars);
+    }
+
+    static GoalSkin goal(int totalStars) {
+        return saved(GoalSkin.CLASSIC, GoalSkin.byId(read(GoalSkin.CLASSIC)), totalStars);
+    }
+
+    private static String read(Cosmetic fallback) {
         try {
-            prefs().put(SELECTED, skin.id);
+            return prefs().get(key(fallback), fallback.id());
+        } catch (Exception e) {
+            return fallback.id();      // 저장소를 못 읽으면 기본
+        }
+    }
+
+    private static <T extends Cosmetic> T saved(T fallback, T found, int totalStars) {
+        return found != null && unlocked(found, totalStars) ? found : fallback;
+    }
+
+    static void select(Cosmetic c) {
+        try {
+            prefs().put(key(c), c.id());
         } catch (Exception e) {
             // 저장 못 해도 이번 판에는 바뀐다
         }
@@ -46,12 +65,13 @@ final class SkinStore {
     }
 
     /** 이 스킨을 쓸 수 있는가 */
-    static boolean unlocked(Skin skin, int totalStars) {
-        return switch (skin.unlock) {
+    static boolean unlocked(Cosmetic c, int totalStars) {
+        Unlock u = c.unlock();
+        return switch (u.kind) {
             case FREE -> true;
-            case STARS -> totalStars >= skin.need;
-            case PAID -> SkinCode.verify(skin.id, device(), savedCode(skin));
-            case ACHIEVEMENT -> false;     // 업적 시스템이 생기면 여기서 확인한다
+            case STARS -> totalStars >= u.need;
+            case PAID -> SkinCode.verify(c.id(), device(), savedCode(c));
+            case ACHIEVEMENT -> AchievementStore.done(u.achievement);
         };
     }
 
@@ -62,7 +82,7 @@ final class SkinStore {
     static Skin redeem(String code) {
         String device = device();
         for (Skin s : Skin.values()) {
-            if (s.unlock == Skin.Unlock.PAID && SkinCode.verify(s.id, device, code)) {
+            if (s.unlock.kind == Unlock.Kind.PAID && SkinCode.verify(s.id, device, code)) {
                 saveCode(s, code.replaceAll("[^A-Za-z0-9_-]", ""));
                 return s;
             }
@@ -86,7 +106,7 @@ final class SkinStore {
         String device = device();
         for (String[] row : SkinServer.status(device)) {
             Skin s = Skin.byId(row[0]);
-            if (s == null || s.unlock != Skin.Unlock.PAID) continue;
+            if (s == null || s.unlock.kind != Unlock.Kind.PAID) continue;
             boolean had = SkinCode.verify(s.id, device, savedCode(s));
             if ("issued".equals(row[1]) && !had && redeem(row[2]) == s) result.unlocked.add(s);
             else if ("pending".equals(row[1]) && !had) result.pending.add(s);
@@ -97,11 +117,11 @@ final class SkinStore {
     }
 
     // 저장 모양: "galaxy=코드;gold=코드"
-    private static String savedCode(Skin skin) {
+    private static String savedCode(Cosmetic skin) {
         try {
             for (String part : prefs().get(CODES, "").split(";")) {
                 int eq = part.indexOf('=');
-                if (eq > 0 && part.substring(0, eq).equals(skin.id)) return part.substring(eq + 1);
+                if (eq > 0 && part.substring(0, eq).equals(skin.id())) return part.substring(eq + 1);
             }
         } catch (Exception e) {
             // 없음

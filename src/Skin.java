@@ -1,56 +1,82 @@
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 소포 스킨: 날아가는 소포(머리)와 꼬리의 모양·색.
- *
- * 스킨을 얻는 방법(Unlock)
- *   FREE         처음부터
- *   STARS        구역에서 모은 별이 need 개 이상이면
- *   PAID         need 원을 후원하고 받은 코드를 넣으면 (SkinCode 가 진짜 코드인지 확인)
- *   ACHIEVEMENT  업적 보상 — 업적 시스템이 생기면 쓸 자리 (아직 이 방법을 쓰는 스킨은 없다)
+ * 소포 스킨: 날아가는 소포(머리)와 꼬리의 모양·색. 얻는 방법은 Unlock (처음부터, 별, 업적, 유료).
  *
  * 새 스킨을 넣으려면 아래 목록에 한 줄을 더하고, LangTable 에 이름 번역을 넣으면 된다.
  * id 는 저장과 코드에 쓰이므로 한 번 정하면 바꾸지 않는다.
  */
-enum Skin {
-    //      id         이름            얻는 방법        필요  머리 빛                        넓은 꼬리              가는 꼬리              모양           무지개  반짝이
-    CLASSIC("classic", "기본 소포",    Unlock.FREE,      0,   new Color(255, 190, 90),  new int[]{255, 179, 71},  new int[]{255, 243, 208}, Shape.CIRCLE,  false, false),
-    MINT   ("mint",    "민트 혜성",    Unlock.STARS,    30,   new Color(90, 235, 190),  new int[]{70, 225, 175},  new int[]{215, 255, 240}, Shape.CIRCLE,  false, false),
-    BLOSSOM("blossom", "벚꽃 유성",    Unlock.STARS,    90,   new Color(255, 130, 180), new int[]{255, 115, 165}, new int[]{255, 225, 238}, Shape.STAR,    false, true),
-    ICE    ("ice",     "얼음 혜성",    Unlock.STARS,   180,   new Color(120, 200, 255), new int[]{90, 170, 255},  new int[]{225, 246, 255}, Shape.DIAMOND, false, false),
-    SOLAR  ("solar",   "태양 불꽃",    Unlock.STARS,   300,   new Color(255, 100, 45),  new int[]{255, 85, 35},   new int[]{255, 214, 100}, Shape.STAR,    false, false),
-    GALAXY ("galaxy",  "은하수 소포",  Unlock.PAID,   5000,   new Color(170, 125, 255), new int[]{170, 125, 255}, new int[]{240, 230, 255}, Shape.STAR,    true,  true),
-    GOLD   ("gold",    "황금 택배",    Unlock.PAID,   5000,   new Color(255, 212, 80),  new int[]{255, 196, 55},  new int[]{255, 250, 215}, Shape.BOX,     false, true);
-
-    enum Unlock { FREE, STARS, PAID, ACHIEVEMENT }
+enum Skin implements Cosmetic {
+    //      id           이름            얻는 방법                                     머리 빛                        넓은 꼬리              가는 꼬리              모양           무지개  반짝이
+    CLASSIC("classic",   "기본 소포",    Unlock.free(),                                 new Color(255, 190, 90),  new int[]{255, 179, 71},  new int[]{255, 243, 208}, Shape.CIRCLE,  false, false),
+    MINT   ("mint",      "민트 혜성",    Unlock.stars(30),                              new Color(90, 235, 190),  new int[]{70, 225, 175},  new int[]{215, 255, 240}, Shape.CIRCLE,  false, false),
+    BLOSSOM("blossom",   "벚꽃 유성",    Unlock.stars(90),                              new Color(255, 130, 180), new int[]{255, 115, 165}, new int[]{255, 225, 238}, Shape.STAR,    false, true),
+    ICE    ("ice",       "얼음 혜성",    Unlock.stars(180),                             new Color(120, 200, 255), new int[]{90, 170, 255},  new int[]{225, 246, 255}, Shape.DIAMOND, false, false),
+    SOLAR  ("solar",     "태양 불꽃",    Unlock.stars(300),                             new Color(255, 100, 45),  new int[]{255, 85, 35},   new int[]{255, 214, 100}, Shape.STAR,    false, false),
+    GHOST  ("ghost",     "유령 소포",    Unlock.achievement(Achievement.NO_THRUST),     new Color(200, 210, 255), new int[]{160, 172, 230}, new int[]{245, 248, 255}, Shape.CIRCLE,  false, false),
+    VOID   ("void",      "암흑 소포",    Unlock.achievement(Achievement.CLOSE_CALL),    new Color(150, 90, 255),  new int[]{110, 60, 210},  new int[]{205, 175, 255}, Shape.DIAMOND, false, true),
+    PHOENIX("phoenix",   "불사조",       Unlock.achievement(Achievement.NEVER_QUIT),    new Color(255, 120, 40),  new int[]{255, 90, 30},   new int[]{255, 232, 120}, Shape.STAR,    false, true),
+    AURORA ("aurora",    "오로라 혜성",  Unlock.achievement(Achievement.ALL_STARS),     new Color(120, 255, 200), new int[]{120, 255, 200}, new int[]{235, 255, 248}, Shape.STAR,    true,  true),
+    // 유료 스킨: 지금은 숨김 (Unlock.SELL_PAID). 지우지 않고 남겨 둔다
+    GALAXY ("galaxy",    "은하수 소포",  Unlock.paid(5000),                             new Color(170, 125, 255), new int[]{170, 125, 255}, new int[]{240, 230, 255}, Shape.STAR,    true,  true),
+    GOLD   ("gold",      "황금 택배",    Unlock.paid(5000),                             new Color(255, 212, 80),  new int[]{255, 196, 55},  new int[]{255, 250, 215}, Shape.BOX,     false, true);
 
     /** 머리 모양: 동그라미(기본), 마름모, 별, 상자 */
     enum Shape { CIRCLE, DIAMOND, STAR, BOX }
 
     final String id, name;
     final Unlock unlock;
-    final int need;                // STARS: 별 개수, PAID: 원
     final Color glow;
     final int[] wide, thin;
     final Shape shape;
     final boolean rainbow, sparkle;
 
-    Skin(String id, String name, Unlock unlock, int need, Color glow, int[] wide, int[] thin, Shape shape, boolean rainbow, boolean sparkle) {
+    Skin(String id, String name, Unlock unlock, Color glow, int[] wide, int[] thin, Shape shape, boolean rainbow, boolean sparkle) {
         this.id = id;
         this.name = name;
         this.unlock = unlock;
-        this.need = need;
         this.glow = glow;
         this.wide = wide;
         this.thin = thin;
         this.shape = shape;
         this.rainbow = rainbow;
         this.sparkle = sparkle;
+    }
+
+    @Override public String id() { return id; }
+    @Override public String title() { return name; }
+    @Override public Unlock unlock() { return unlock; }
+
+    /** 카드 미리보기: 어두운 우주 위에 휘어 날아가는 소포와 꼬리 */
+    @Override
+    public BufferedImage preview(int w, int h) {
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        g.setColor(Ui.VOID);
+        g.fillRect(0, 0, w, h);
+        List<double[]> trail = new ArrayList<>();
+        int n = 80;
+        // 곡선(2차 베지어): 왼쪽 아래 → 위로 휘었다가 → 오른쪽
+        double x0 = 8, y0 = h * 0.82, cx = w * 0.45, cy = h * 0.02, x1 = w - 22, y1 = h * 0.45;
+        for (int i = 0; i < n; i++) {
+            double t = i / (double) (n - 1), u = 1 - t;
+            trail.add(new double[]{u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1});
+        }
+        double[] a = trail.get(n - 2), b = trail.get(n - 1);
+        drawTail(g, trail, 0.7);
+        drawHead(g, b[0], b[1], 20, 6, 2.8, 191, Math.atan2(b[1] - a[1], b[0] - a[0]), 0.7);
+        g.dispose();
+        return img;
     }
 
     static Skin byId(String id) {

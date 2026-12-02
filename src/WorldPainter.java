@@ -53,34 +53,14 @@ abstract class WorldPainter extends GameState {
         }
     }
 
+    /** 도착지: 고른 도착지 스킨(GoalSkin)이 그린다 */
     protected void drawTarget(Graphics2D g) {
-        double x = level.getTargetX(), y = level.getTargetY(), pulse = (anim * 0.7) % 1;
-        Paints.glow(g, x, y, 70, new Color(111, 242, 196, 66));
-        g.setColor(new Color(111, 242, 196, (int) ((1 - pulse) * 153)));
-        g.setStroke(new BasicStroke(1.5f));
-        Paints.ring(g, x, y, Rules.TARGET_R + pulse * 34);
-        g.setColor(Ui.MINT);
-        g.setStroke(new BasicStroke(4f));
-        double r = Rules.TARGET_R - 5;
-        for (int i = 0; i < 3; i++) {
-            g.draw(new Arc2D.Double(x - r, y - r, r * 2, r * 2, -Math.toDegrees(anim * 0.9) - i * 120, -89, Arc2D.OPEN));
-        }
-        g.setStroke(new BasicStroke(1.5f));
-        g.setColor(new Color(111, 242, 196, 140));
-        g.draw(new Arc2D.Double(x - 13, y - 13, 26, 26, Math.toDegrees(anim * 1.4), -252, Arc2D.OPEN));
-        g.setColor(new Color(234, 255, 247));
-        Paints.circle(g, x, y, 3.5);
+        goal.draw(g, level.getTargetX(), level.getTargetY(), anim);
     }
 
+    /** 발사대: 고른 발사대 스킨(LauncherSkin)이 그린다 */
     protected void drawStartPad(Graphics2D g) {
-        double x = level.getStartX(), y = level.getStartY();
-        g.setColor(new Color(255, 198, 92, 140));
-        g.setStroke(new BasicStroke(1.5f));
-        Paints.ring(g, x, y, 20);
-        for (int i = 0; i < 12; i++) {
-            double a = i * Math.PI / 6 + anim * 0.2;
-            g.draw(new Line2D.Double(x + Math.cos(a) * 24, y + Math.sin(a) * 24, x + Math.cos(a) * 28, y + Math.sin(a) * 28));
-        }
+        launcher.draw(g, level.getStartX(), level.getStartY(), anim);
     }
 
     protected void drawStars(Graphics2D g) {

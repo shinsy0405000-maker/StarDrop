@@ -30,9 +30,9 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * 스킨 고르는 창.
+ * 스킨 고르는 창. 위쪽 탭으로 종류를 고른다: 소포 / 발사대 / 도착지.
  *
- * 스킨 카드마다 미리보기(소포와 꼬리)와 얻는 방법이 나온다.
+ * 스킨 카드마다 미리보기와 얻는 방법이 나온다.
  *   - 열린 스킨을 누르면 바로 바뀐다.
  *   - 별로 여는 스킨은 별이 몇 개 더 필요한지 알려 준다.
  *   - 유료 스킨을 누르면 아래에 여는 방법이 나온다 (계정 필요 없음):
@@ -44,7 +44,7 @@ import java.util.function.Consumer;
 final class SkinPicker {
     private SkinPicker() { }
 
-    static void open(Component parent, int totalStars, Consumer<Skin> onPick) {
+    static void open(Component parent, int totalStars, Consumer<Cosmetic> onPick) {
         Window owner = SwingUtilities.getWindowAncestor(parent);
         JDialog dialog = new JDialog(owner, Lang.t("스킨"), JDialog.ModalityType.APPLICATION_MODAL);
 
@@ -54,28 +54,30 @@ final class SkinPicker {
         body.setBorder(BorderFactory.createEmptyBorder(22, 24, 22, 24));
         body.add(label(Lang.t("스킨"), Ui.display(26, 0), Ui.INK));
         body.add(Box.createVerticalStrut(6));
-        body.add(label(Lang.t("소포와 꼬리 모양을 바꿔요.") + "  " + Lang.f("모은 별 ★ %d / %d", totalStars, Campaign.COUNT * 3),
+        body.add(label(Lang.t("소포, 발사대, 도착지 모양을 바꿔요.") + "  " + Lang.f("모은 별 ★ %d / %d", totalStars, Campaign.COUNT * 3),
                 Ui.font(13, Font.PLAIN, false, 0), Ui.DIM));
         body.add(Box.createVerticalStrut(14));
 
-        // 스킨 카드 (두 줄씩)
+        // 종류 탭: 소포 / 발사대 / 도착지
+        String[] kindNames = {Lang.t("소포"), Lang.t("발사대"), Lang.t("도착지")};
+        Cosmetic[][] kinds = {Skin.values(), LauncherSkin.values(), GoalSkin.values()};
+        JPanel tabs = row();
+        List<JButton> tabButtons = new ArrayList<>();
+        for (String name : kindNames) {
+            JButton t = button(name, false);
+            tabButtons.add(t);
+            tabs.add(t);
+            tabs.add(Box.createHorizontalStrut(6));
+        }
+        body.add(tabs);
+        body.add(Box.createVerticalStrut(12));
+
+        // 스킨 카드 (두 줄씩). 탭을 바꾸면 다시 만든다
         JPanel grid = new JPanel(new GridLayout(0, 2, 8, 8));
         grid.setBackground(Ui.PANEL);
         grid.setAlignmentX(Component.LEFT_ALIGNMENT);
         List<JButton> cards = new ArrayList<>();
-        for (Skin skin : Skin.values()) {
-            JButton card = new JButton(new ImageIcon(preview(skin, 132, 58)));
-            card.setHorizontalAlignment(SwingConstants.LEFT);
-            card.setIconTextGap(12);
-            card.setFocusPainted(false);
-            card.setContentAreaFilled(false);
-            card.setOpaque(true);
-            card.setBackground(Ui.VOID);
-            card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            card.setFont(Ui.font(14, Ui.MEDIUM, false, 0));
-            cards.add(card);
-            grid.add(card);
-        }
+        List<Cosmetic> items = new ArrayList<>();          // 지금 탭에서 카드로 보이는 스킨들
         body.add(grid);
         body.add(Box.createVerticalStrut(10));
 
@@ -163,33 +165,41 @@ final class SkinPicker {
 
         // ---------------- 동작
         int stars = totalStars;
+        int[] tab = {0};                                         // 지금 보고 있는 종류 (0 소포, 1 발사대, 2 도착지)
         Skin[] shown = {null};                                   // 아래에 여는 방법이 나와 있는 유료 스킨
-        Skin[] current = {SkinStore.selected(totalStars)};
+        Cosmetic[] current = {SkinStore.parcel(stars), SkinStore.launcher(stars), SkinStore.goal(stars)};
         Set<Skin> pending = EnumSet.noneOf(Skin.class), rejected = EnumSet.noneOf(Skin.class);   // 서버에서 받은 요청 상태
         Runnable refresh = () -> {
             for (int i = 0; i < cards.size(); i++) {
-                Skin s = Skin.values()[i];
-                boolean open = SkinStore.unlocked(s, stars), now = s == current[0];
+                Cosmetic c = items.get(i);
+                Unlock u = c.unlock();
+                boolean open = SkinStore.unlocked(c, stars), now = c == current[tab[0]];
                 String state = now ? Lang.t("사용 중") : open ? Lang.t("고르기")
-                        : switch (s.unlock) {
-                            case STARS -> Lang.f("★ %d개 필요", s.need);
-                            case PAID -> pending.contains(s) ? Lang.t("송금 확인 중") : Lang.f("%,d원 · 코드로 열기", s.need);
-                            default -> Lang.t("업적 보상");
+                        : switch (u.kind) {
+                            case STARS -> Lang.f("★ %d개 필요", u.need);
+                            case PAID -> pending.contains(c) ? Lang.t("송금 확인 중") : Lang.f("%,d원 · 코드로 열기", u.need);
+                            case ACHIEVEMENT -> Lang.f("업적: %s", Lang.t(u.achievement.name));
+                            default -> "";
                         };
                 String color = now ? "#ffc65c" : open ? "#6ff2c4" : "#8f94bd";
-                cards.get(i).setText("<html>" + Lang.t(s.name) + "<br><span style='font-size:90%;color:" + color + "'>" + state + "</span></html>");
+                cards.get(i).setText("<html>" + Lang.t(c.title()) + "<br><span style='font-size:90%;color:" + color + "'>" + state + "</span></html>");
                 cards.get(i).setForeground(open ? Ui.INK : Ui.DIM);
-                Color edge = now ? Ui.AMBER : s == shown[0] ? Ui.AMBER_LIGHT : Ui.LINE;
+                Color edge = now ? Ui.AMBER : c == shown[0] ? Ui.AMBER_LIGHT : Ui.LINE;
                 cards.get(i).setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(edge, now ? 2 : 1),
                         BorderFactory.createEmptyBorder(now ? 7 : 8, now ? 9 : 10, now ? 7 : 8, now ? 9 : 10)));
+            }
+            for (int i = 0; i < tabButtons.size(); i++) {
+                boolean on = i == tab[0];
+                tabButtons.get(i).setBackground(on ? Ui.AMBER : Ui.PANEL);
+                tabButtons.get(i).setForeground(on ? Ui.DARK_INK : Ui.INK);
             }
         };
         Runnable showBuy = () -> {
             Skin s = shown[0];
             buy.setVisible(s != null);
             if (s != null) {
-                buyTitle.setText(Lang.f("「%s」 열기 · %,d원", Lang.t(s.name), s.need));
-                step1.setText("<html>" + Lang.f("1. QR을 찍어 카카오페이로 %,d원을 보내 주세요.", s.need) + "</html>");
+                buyTitle.setText(Lang.f("「%s」 열기 · %,d원", Lang.t(s.name), s.unlock.need));
+                step1.setText("<html>" + Lang.f("1. QR을 찍어 카카오페이로 %,d원을 보내 주세요.", s.unlock.need) + "</html>");
                 if (!SkinServer.ready()) {
                     requestState.setForeground(Ui.DIM);
                     requestState.setText(Lang.t("코드 요청은 준비 중이에요."));
@@ -257,30 +267,64 @@ final class SkinPicker {
             t.setDaemon(true);
             t.start();
         };
-        for (int i = 0; i < cards.size(); i++) {
-            Skin s = Skin.values()[i];
-            cards.get(i).addActionListener(e -> {
-                if (SkinStore.unlocked(s, stars)) {
-                    current[0] = s;
-                    SkinStore.select(s);
-                    onPick.accept(s);
-                    shown[0] = null;
-                    status.setForeground(Ui.MINT);
-                    status.setText(Lang.f("이제 「%s」 스킨을 써요.", Lang.t(s.name)));
-                } else if (s.unlock == Skin.Unlock.STARS) {
-                    shown[0] = null;
-                    status.setForeground(Ui.DIM);
-                    status.setText(Lang.f("별을 %d개 더 모으면 열려요.", s.need - stars));
-                } else if (s.unlock == Skin.Unlock.PAID) {
-                    shown[0] = s;
-                    status.setText(" ");
-                } else {
-                    shown[0] = null;
-                    status.setForeground(Ui.DIM);
-                    status.setText(Lang.t("업적을 달성하면 열려요."));
-                }
-                refresh.run();
-                showBuy.run();
+        // 카드를 누르면: 열린 스킨은 고르고, 잠긴 스킨은 여는 방법을 알려 준다
+        Consumer<Cosmetic> clicked = c -> {
+            Unlock u = c.unlock();
+            if (SkinStore.unlocked(c, stars)) {
+                current[tab[0]] = c;
+                SkinStore.select(c);
+                onPick.accept(c);
+                shown[0] = null;
+                status.setForeground(Ui.MINT);
+                status.setText(Lang.f("이제 「%s」 스킨을 써요.", Lang.t(c.title())));
+            } else if (u.kind == Unlock.Kind.STARS) {
+                shown[0] = null;
+                status.setForeground(Ui.DIM);
+                status.setText(Lang.f("별을 %d개 더 모으면 열려요.", u.need - stars));
+            } else if (u.kind == Unlock.Kind.PAID && c instanceof Skin paid) {
+                shown[0] = paid;
+                status.setText(" ");
+            } else if (u.kind == Unlock.Kind.ACHIEVEMENT) {
+                shown[0] = null;
+                status.setForeground(Ui.DIM);
+                status.setText("<html>" + Lang.f("「%s」 업적을 달성하면 열려요: %s", Lang.t(u.achievement.name), Lang.t(u.achievement.desc)) + "</html>");
+            }
+            refresh.run();
+            showBuy.run();
+        };
+        // 탭을 바꾸면 그 종류의 카드를 새로 만든다 (숨긴 유료 스킨은 빼고)
+        Runnable build = () -> {
+            grid.removeAll();
+            cards.clear();
+            items.clear();
+            for (Cosmetic c : kinds[tab[0]]) {
+                if (!c.unlock().shown(SkinStore.unlocked(c, stars))) continue;
+                JButton card = new JButton(new ImageIcon(c.preview(132, 58)));
+                card.setHorizontalAlignment(SwingConstants.LEFT);
+                card.setIconTextGap(12);
+                card.setFocusPainted(false);
+                card.setContentAreaFilled(false);
+                card.setOpaque(true);
+                card.setBackground(Ui.VOID);
+                card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                card.setFont(Ui.font(14, Ui.MEDIUM, false, 0));
+                card.addActionListener(e -> clicked.accept(c));
+                cards.add(card);
+                items.add(c);
+                grid.add(card);
+            }
+            shown[0] = null;
+            status.setText(" ");
+            refresh.run();
+            showBuy.run();
+            grid.revalidate();
+            grid.repaint();
+        };
+        for (int i = 0; i < tabButtons.size(); i++) {
+            final int k = i;
+            tabButtons.get(i).addActionListener(e -> {
+                tab[0] = k;
+                build.run();
             });
         }
         copyDevice.addActionListener(e -> {
@@ -348,8 +392,8 @@ final class SkinPicker {
         codeField.addActionListener(e -> tryCode.run());
         close.addActionListener(e -> dialog.dispose());
 
-        refresh.run();
-        sync.accept(false);      // 창을 열면 조용히 확인: 발급된 코드가 있으면 바로 열린다
+        build.run();
+        if (Unlock.SELL_PAID) sync.accept(false);      // 유료 스킨을 팔 때만: 창을 열면 조용히 확인, 발급된 코드가 있으면 바로 열린다
         dialog.getContentPane().setBackground(Ui.PANEL);
         dialog.add(body, BorderLayout.CENTER);
         dialog.pack();
@@ -358,31 +402,8 @@ final class SkinPicker {
         dialog.setVisible(true);
     }
 
-    /** 카드에 넣을 미리보기: 어두운 우주 위에 휘어 날아가는 소포와 꼬리 */
-    static BufferedImage preview(Skin skin, int w, int h) {
-        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        g.setColor(Ui.VOID);
-        g.fillRect(0, 0, w, h);
-        List<double[]> trail = new ArrayList<>();
-        int n = 80;
-        // 곡선(2차 베지어): 왼쪽 아래 → 위로 휘었다가 → 오른쪽
-        double x0 = 8, y0 = h * 0.82, cx = w * 0.45, cy = h * 0.02, x1 = w - 22, y1 = h * 0.45;
-        for (int i = 0; i < n; i++) {
-            double t = i / (double) (n - 1), u = 1 - t;
-            trail.add(new double[]{u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1});
-        }
-        double[] a = trail.get(n - 2), b = trail.get(n - 1);
-        skin.drawTail(g, trail, 0.7);
-        skin.drawHead(g, b[0], b[1], 20, 6, 2.8, 191, Math.atan2(b[1] - a[1], b[0] - a[0]), 0.7);
-        g.dispose();
-        return img;
-    }
-
     // ------------------------------------------------------------ 게임과 어울리는 어두운 모양의 부품들 (후원 창과 같은 모양)
-    private static JPanel row() {
+    static JPanel row() {
         JPanel p = new JPanel();
         p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS));
         p.setBackground(Ui.PANEL);
@@ -390,7 +411,7 @@ final class SkinPicker {
         return p;
     }
 
-    private static JLabel label(String text, Font font, Color color) {
+    static JLabel label(String text, Font font, Color color) {
         JLabel l = new JLabel(text);
         l.setFont(font);
         l.setForeground(color);
@@ -409,7 +430,7 @@ final class SkinPicker {
         return f;
     }
 
-    private static JButton button(String text, boolean primary) {
+    static JButton button(String text, boolean primary) {
         JButton b = new JButton(text);
         b.setFont(Ui.font(14, primary ? Font.BOLD : Ui.MEDIUM, false, 0));
         b.setFocusPainted(false);

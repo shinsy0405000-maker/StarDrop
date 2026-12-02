@@ -39,6 +39,8 @@ abstract class GameState extends JPanel {
     // 조준과 비행
     protected double aimAngle, aimPower = 0.5;
     protected Skin skin = Skin.CLASSIC;                                        // 고른 소포 스킨
+    protected LauncherSkin launcher = LauncherSkin.CLASSIC;                    // 고른 발사대 스킨
+    protected GoalSkin goal = GoalSkin.CLASSIC;                                // 고른 도착지 스킨
     protected boolean previewDirty = true;
     protected transient Ship ship;
     protected double prevX, prevY;          // 한 스텝 전 위치 (부드럽게 그리기 위해)
@@ -53,6 +55,9 @@ abstract class GameState extends JPanel {
     protected int tries;
     protected double waitTimer;             // 실패/성공 뒤 잠깐 기다리는 시간
     protected String tip;                   // 구역 첫 화면의 안내 문구 (첫 발사 때 사라짐)
+    protected boolean warpedThisShot;       // 이번 발사에서 웜홀을 지났나 (업적용)
+    protected boolean closeCall;            // 이번 발사에서 블랙홀을 스칠 듯 지났나 (업적용)
+    protected final transient Notices notices = new Notices();               // 오른쪽 위에 뜨는 알림
 
     // 그리기용 자료
     protected final transient List<double[]> trail = new ArrayList<>();      // 날아간 자취 (null = 웜홀로 끊긴 곳)
@@ -90,6 +95,32 @@ abstract class GameState extends JPanel {
     protected abstract void openDonate();
     protected abstract void openLanguage();
     protected abstract void openSkins();
+    protected abstract void openAchievements();
+
+    /** 지금 열려 있는 스킨 전부 (숨긴 유료 스킨은 빼고). 배달 뒤 새로 열린 스킨을 알리는 데 쓴다 */
+    protected java.util.Set<Cosmetic> openCosmetics() {
+        java.util.Set<Cosmetic> out = new java.util.HashSet<>();
+        int stars = totalStars();
+        for (Cosmetic[] kind : new Cosmetic[][]{Skin.values(), LauncherSkin.values(), GoalSkin.values()}) {
+            for (Cosmetic c : kind) {
+                if (c.unlock().kind != Unlock.Kind.PAID && SkinStore.unlocked(c, stars)) out.add(c);
+            }
+        }
+        return out;
+    }
+
+    /** 새로 달성한 업적과 새로 열린 스킨을 알림으로 띄운다 */
+    protected void announce(List<Achievement> fresh, java.util.Set<Cosmetic> before) {
+        for (Achievement a : fresh) {
+            notices.add(Lang.f("업적 달성: %s", Lang.t(a.name)), Lang.t(a.desc), Ui.AMBER, 5.5, this::openAchievements);
+        }
+        if (before == null) return;
+        for (Cosmetic c : openCosmetics()) {
+            if (!before.contains(c)) {
+                notices.add(Lang.f("새 스킨: %s", Lang.t(c.title())), Lang.t("눌러서 스킨 창 열기"), Ui.MINT, 5.5, this::openSkins);
+            }
+        }
+    }
 
     /** 아직 배달하지 않은 첫 구역 (전부 했으면 0) */
     protected int firstUndone() {

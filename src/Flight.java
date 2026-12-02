@@ -42,6 +42,8 @@ abstract class Flight extends ScreenPainter {
         prevX = ship.getX();
         prevY = ship.getY();
         stepDebt = 0;
+        warpedThisShot = false;
+        closeCall = false;
         state = FLY;
         burst(ship.getX(), ship.getY(), 14, 40, 120, 0.5, 2.4);
         if (!demo) {
@@ -107,8 +109,10 @@ abstract class Flight extends ScreenPainter {
             burst(ship.getX(), ship.getY(), 18, 275, 140, 0.6, 2.4);
             prevX = ship.getX();
             prevY = ship.getY();
+            warpedThisShot = true;
             if (!demo) Sound.warp();
         }
+        if (!closeCall) closeCall = nearBlackHole();
         trail.add(new double[]{ship.getX(), ship.getY()});
 
         for (int i = 0; i < 3; i++) {
@@ -121,6 +125,17 @@ abstract class Flight extends ScreenPainter {
             }
         }
         if (result != Rules.FLYING) endFlight(result);
+    }
+
+    /** 블랙홀 가장자리(부딪히는 거리의 1.6배 안)를 스치고 있나 */
+    private boolean nearBlackHole() {
+        for (int i = 0; i < level.getBodyCount(); i++) {
+            if (level.getBody(i) instanceof BlackHole b) {
+                double d = Math.hypot(ship.getX() - b.getX(), ship.getY() - b.getY());
+                if (d < b.getHitRadius() * 1.6) return true;
+            }
+        }
+        return false;
     }
 
     private void endFlight(int result) {
@@ -137,10 +152,20 @@ abstract class Flight extends ScreenPainter {
             Sound.win();
             state = ARRIVE;                 // 불꽃을 잠깐 보여 준 뒤 영수증을 띄운다
             waitTimer = 0.9;
+            java.util.Set<Cosmetic> before = openCosmetics();
             if (!endless) {
                 progress[levelIndex] = Math.max(progress[levelIndex], starCount() + 1);
                 Progress.save(progress);
             }
+            // 업적: 이번 배달을 기록하고, 새로 달성한 업적·새로 열린 스킨을 알린다
+            AchievementStore.Delivery d = new AchievementStore.Delivery();
+            d.endless = endless;
+            d.firstTry = tries == 1;
+            d.warped = warpedThisShot;
+            d.noThrust = fuel >= Rules.FUEL;
+            d.stars = starCount();
+            d.closeCall = closeCall;
+            announce(AchievementStore.delivered(d, progress), before);
             return;
         }
         ghost = new ArrayList<>(trail);
@@ -156,6 +181,10 @@ abstract class Flight extends ScreenPainter {
         } else if (!demo) {
             Sound.lost();
             addFloater(Lang.t(ship.getSteps() >= Rules.MAX_STEPS ? "연락 두절" : "우주 미아"), ship.getX(), ship.getY(), new Color(154, 160, 200));
+        }
+        if (!demo) {
+            boolean swallowed = result == Rules.CRASHED && ship.getCrashedInto() instanceof BlackHole;
+            announce(AchievementStore.failed(swallowed, progress), null);
         }
         state = demo ? DEMO_WAIT : DEAD;
         waitTimer = demo ? 1.0 : 0.65;
