@@ -32,6 +32,13 @@ abstract class GameState extends JPanel {
     protected int levelIndex;               // 캠페인 144구역 중 몇 번째인가 (단계 = levelIndex / 16)
     protected int listChapter;              // 구역 목록에서 보고 있는 단계
     protected long endlessSeed;
+    // 무한 배달 한 판 (목숨 3개. 다 잃으면 판이 끝나고 연속 배달 수가 랭킹에 남는다)
+    protected static final int LIVES = 3;
+    protected int lives = LIVES;            // 남은 목숨
+    protected int runScore, runStars;       // 이번 판에서 연속으로 배달한 구역 수, 모은 별
+    protected boolean runOpen;              // 판이 끝나서 결과(랭킹) 판이 열려 있나
+    protected boolean runRecorded;          // 이번 판 기록을 이미 랭킹에 넣었나
+    protected int runRank;                  // 이번 판 순위 (0 = 10위 밖)
     protected transient Level level;
     protected int loadTicket;               // 마지막으로 요청한 구역 번호
     protected final int[] progress = new int[Campaign.COUNT];   // 0 = 아직, 1~4 = 별 0~3개로 배달함
@@ -96,6 +103,8 @@ abstract class GameState extends JPanel {
     protected abstract void openLanguage();
     protected abstract void openSkins();
     protected abstract void openAchievements();
+    protected abstract void openRanking();
+    protected abstract void finishRun();        // 무한 배달 판을 끝내고 결과를 보여 준다
 
     /** 지금 열려 있는 스킨 전부 (숨긴 유료 스킨은 빼고). 배달 뒤 새로 열린 스킨을 알리는 데 쓴다 */
     protected java.util.Set<Cosmetic> openCosmetics() {
@@ -144,6 +153,6 @@ abstract class GameState extends JPanel {
     // ------------------------------------------------------------ 입력
     /** 화면 위 버튼이 열려 있어 게임 조작을 막아야 하는가 */
     protected boolean overlayOpen() {
-        return titleOpen || levelsOpen || state == WIN;
+        return titleOpen || levelsOpen || state == WIN || runOpen;
     }
 }

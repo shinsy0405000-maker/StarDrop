@@ -24,8 +24,8 @@ abstract class ScreenPainter extends PanelPainter {
     private final transient java.util.Map<String, Double> hoverGlow = new java.util.HashMap<>();   // 버튼마다 마우스를 올린 정도 (0~1)
     private long lastPaint = System.nanoTime();
     private double paintDt;
-    private boolean wasTitle, wasLevels, wasWin;
-    private double titleSince, levelsSince, winSince;                  // 각 판이 열린 시각 (나타나는 움직임용)
+    private boolean wasTitle, wasLevels, wasWin, wasRun;
+    private double titleSince, levelsSince, winSince, runSince;                  // 각 판이 열린 시각 (나타나는 움직임용)
 
     // ------------------------------------------------------------ 화면 그리기
     @Override
@@ -111,6 +111,23 @@ abstract class ScreenPainter extends PanelPainter {
             g.setComposite(old);
             overlay.addAll(list);
         }
+        if (runOpen) {
+            // 무한 배달 결과: 영수증처럼 살짝 커지며 떠오른다
+            List<Widget> list = new ArrayList<>();
+            double t = ease(runSince, 0.35);
+            java.awt.Composite old = g.getComposite();
+            g.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) t));
+            AffineTransform before = g.getTransform();
+            double k = 0.94 + 0.06 * t;
+            g.translate(w / 2.0, h / 2.0 + (1 - t) * 18);
+            g.scale(k, k);
+            g.translate(-w / 2.0, -h / 2.0);
+            drawRunOver(g, w, h, list);
+            drawWidgets(g, list, true);
+            g.setTransform(before);
+            g.setComposite(old);
+            overlay.addAll(list);
+        }
         if (state == LOADING) drawBusy(g, w, h);
         if (showFps) Ui.text(g, "FPS " + fps, w - 90, h - 40, Ui.font(13, Font.BOLD, true, 0), Ui.MINT);
 
@@ -142,6 +159,8 @@ abstract class ScreenPainter extends PanelPainter {
         if (titleOpen && !wasTitle) titleSince = anim;
         if (levelsOpen && !wasLevels) levelsSince = anim;
         if (win && !wasWin) winSince = anim;
+        if (runOpen && !wasRun) runSince = anim;
+        wasRun = runOpen;
         wasTitle = titleOpen;
         wasLevels = levelsOpen;
         wasWin = win;

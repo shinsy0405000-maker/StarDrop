@@ -137,11 +137,21 @@ abstract class PanelPainter extends TitlePainter {
         g.draw(new Line2D.Double(x, y + 0.5, x + innerW, y + 0.5));
         String time = Lang.f("%.2f초", ship.getTime()), count = Lang.f("%d회", tries);
         double row = y + 1 + 14;
-        Ui.text(g, Lang.t("비행 시간"), x, Ui.baseline(g, dt, row, rowH), dt, Ui.DIM);
-        Ui.text(g, time, x + innerW - Ui.width(g, time, dd), Ui.baseline(g, dd, row, rowH), dd, Ui.INK);
-        row += rowH + 8;
-        Ui.text(g, Lang.t("발사 횟수"), x, Ui.baseline(g, dt, row, rowH), dt, Ui.DIM);
-        Ui.text(g, count, x + innerW - Ui.width(g, count, dd), Ui.baseline(g, dd, row, rowH), dd, Ui.INK);
+        if (endless) {
+            // 무한 배달: 이번 판의 연속 배달 수와 남은 목숨
+            count = Lang.f("%d회", runScore);
+            Ui.text(g, Lang.t("연속 배달"), x, Ui.baseline(g, dt, row, rowH), dt, Ui.DIM);
+            Ui.text(g, count, x + innerW - Ui.width(g, count, dd), Ui.baseline(g, dd, row, rowH), dd, Ui.INK);
+            row += rowH + 8;
+            Ui.text(g, Lang.t("남은 목숨"), x, Ui.baseline(g, dt, row, rowH), dt, Ui.DIM);
+            drawLives(g, x + innerW - (LIVES * 17 - 3), row + rowH / 2, lives);
+        } else {
+            Ui.text(g, Lang.t("비행 시간"), x, Ui.baseline(g, dt, row, rowH), dt, Ui.DIM);
+            Ui.text(g, time, x + innerW - Ui.width(g, time, dd), Ui.baseline(g, dd, row, rowH), dd, Ui.INK);
+            row += rowH + 8;
+            Ui.text(g, Lang.t("발사 횟수"), x, Ui.baseline(g, dt, row, rowH), dt, Ui.DIM);
+            Ui.text(g, count, x + innerW - Ui.width(g, count, dd), Ui.baseline(g, dd, row, rowH), dd, Ui.INK);
+        }
         y += listH;
         g.setColor(Ui.LINE);
         g.draw(new Line2D.Double(x, y - 0.5, x + innerW, y - 0.5));
@@ -153,8 +163,121 @@ abstract class PanelPainter extends TitlePainter {
                 : chapterEnd ? Lang.f("다음 단계: %s", Lang.t(Campaign.CHAPTERS[Campaign.chapterOf(levelIndex) + 1])) : Lang.t("다음 구역");
         String[] labels = {next, Lang.t("다시 배달"), Lang.t("구역 목록")};
         Runnable[] actions = {this::nextLevel, this::retry, this::showLevels};
+        if (endless) {                  // 무한 배달: 같은 구역을 다시 하는 버튼 대신 판을 끝내는 버튼
+            labels = new String[]{next, Lang.t("그만하기")};
+            actions = new Runnable[]{this::nextLevel, this::finishRun};
+        }
         double bx = x;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < labels.length; i++) {
+            double bw = Button.widthFor(g, labels[i], null, 15, i == 0 ? Font.BOLD : Ui.MEDIUM, 16);
+            out.add(new Button(new Rectangle2D.Double(bx, y, bw, btnH), labels[i], null, 15, Ui.MEDIUM, i == 0, false, new Color(14, 15, 38, 217), actions[i]));
+            bx += bw + 8;
+        }
+    }
+
+    // ------------------------------------------------------------ 무한 배달 판이 끝났을 때: 결과와 랭킹 (이 컴퓨터의 상위 10개)
+    protected void drawRunOver(Graphics2D g, int w, int h, List<Widget> out) {
+        g.setColor(new Color(7, 8, 24, 170));
+        g.fillRect(0, 0, w, h);
+        Font noFont = Ui.font(12, Font.PLAIN, true, 0.08f), scoreFont = Ui.display(64, 0), unitFont = Ui.font(15, Font.PLAIN, false, 0);
+        Font noteFont = Ui.font(15, Font.BOLD, false, 0), rowFont = Ui.font(14, Font.PLAIN, true, 0), headFont = Ui.font(11, Font.PLAIN, false, 0.12f);
+        double cw = Math.min(460, w - 32), innerW = cw - 2 - 52, rowH = 24, btnH = 10 + Ui.lineHeight(g, Ui.font(15, Ui.MEDIUM, false, 0)) + 10 + 2;
+        List<EndlessRecords.Entry> top = EndlessRecords.top();
+        double fixed = 1 + 28 + 17 + 12 + 70 + 6 + 24 + 16 + 1 + 12 + 18 + 12 + 1 + 22 + btnH + 24 + 1;
+        int shown = (int) Math.max(3, Math.min(Math.max(1, top.size()), Math.floor((h - 32 - fixed) / rowH)));
+        double ch = fixed + shown * rowH;
+        double cx = (w - cw) / 2, cy = Math.max(16, (h - ch) / 2);
+        g.setColor(Ui.PANEL);
+        g.fill(new Rectangle2D.Double(cx, cy, cw, ch));
+        g.setColor(Ui.LINE);
+        g.setStroke(Ui.DASHED);
+        g.draw(new Rectangle2D.Double(cx + 0.5, cy + 0.5, cw - 1, ch - 1));
+
+        // 도장 "배달 끝" (영수증 도장과 같은 모양, 빨간색)
+        Font stampFont = Ui.display(22, 0.06f);
+        String stamp = Lang.t("배달 끝");
+        double sh = 2 + 4 + Ui.lineHeight(g, stampFont) + 4 + 2, sw = Ui.width(g, stamp, stampFont) + 24 + 4;
+        double sx = cx + cw - 1 - 18 - sw, sy = cy + 1 + 16;
+        AffineTransform old = g.getTransform();
+        g.rotate(Math.toRadians(7), sx + sw / 2, sy + sh / 2);
+        g.setColor(Ui.DANGER);
+        g.setStroke(new BasicStroke(2f));
+        g.draw(new Rectangle2D.Double(sx + 1, sy + 1, sw - 2, sh - 2));
+        Ui.text(g, stamp, sx + 14, Ui.baseline(g, stampFont, sy + 6, sh - 12), stampFont, Ui.DANGER);
+        g.setTransform(old);
+
+        double x = cx + 1 + 26, y = cy + 1 + 28;
+        Ui.text(g, Lang.t("무한 배달 기록"), x, Ui.baseline(g, noFont, y, 17), noFont, Ui.DIM);
+        y += 17 + 12;
+
+        // 큰 숫자: 이번 판 연속 배달 수
+        String score = String.valueOf(runScore);
+        Ui.text(g, score, x, Ui.baseline(g, scoreFont, y, 70), scoreFont, Ui.AMBER);
+        double ux = x + Ui.width(g, score, scoreFont) + 12;
+        Ui.text(g, Lang.t("연속 배달"), ux, Ui.baseline(g, unitFont, y + 18, 22), unitFont, Ui.SOFT_INK);
+        Ui.text(g, Lang.f("모은 별 ★ %d", runStars), ux, Ui.baseline(g, unitFont, y + 42, 22), unitFont, Ui.AMBER);
+        y += 70 + 6;
+
+        // 순위 한 줄
+        String note;
+        Color noteColor = Ui.SOFT_INK;
+        if (runScore <= 0) {
+            note = Lang.t("배달을 하나도 못 해서 기록이 남지 않았어요.");
+        } else if (runRank == 1) {
+            note = Lang.t("신기록! 1위예요.");
+            noteColor = Ui.MINT;
+        } else if (runRank > 1) {
+            note = Lang.f("%d위에 올랐어요.", runRank);
+            noteColor = Ui.MINT;
+        } else {
+            note = Lang.t("아쉽게도 10위 안에 들지 못했어요.");
+        }
+        Ui.text(g, note, x, Ui.baseline(g, noteFont, y, 24), noteFont, noteColor);
+        y += 24 + 16;
+
+        // 랭킹 표 (순위, 연속 배달, 별, 날짜)
+        g.setColor(Ui.LINE);
+        g.setStroke(Ui.DASHED);
+        g.draw(new Line2D.Double(x, y + 0.5, x + innerW, y + 0.5));
+        y += 1 + 12;
+        double c1 = x, c2 = x + 44, c3 = x + innerW * 0.45, c4 = x + innerW;
+        Ui.text(g, Lang.t("순위"), c1, Ui.baseline(g, headFont, y, 18), headFont, Ui.DIM);
+        Ui.text(g, Lang.t("연속 배달"), c2, Ui.baseline(g, headFont, y, 18), headFont, Ui.DIM);
+        Ui.text(g, Lang.t("별"), c3, Ui.baseline(g, headFont, y, 18), headFont, Ui.DIM);
+        String dateHead = Lang.t("날짜");
+        Ui.text(g, dateHead, c4 - Ui.width(g, dateHead, headFont), Ui.baseline(g, headFont, y, 18), headFont, Ui.DIM);
+        y += 18;
+        if (top.isEmpty()) {
+            Ui.text(g, Lang.t("아직 기록이 없어요."), c1, Ui.baseline(g, rowFont, y, rowH), Ui.font(14, Font.PLAIN, false, 0), Ui.DIM);
+        }
+        for (int i = 0; i < Math.min(shown, top.size()); i++) {
+            EndlessRecords.Entry e = top.get(i);
+            boolean mine = i + 1 == runRank;
+            if (mine) {                                      // 이번 판 기록은 노랗게 칠한다
+                g.setColor(new Color(255, 198, 92, 30));
+                g.fill(new Rectangle2D.Double(x - 8, y + 1, innerW + 16, rowH - 2));
+            }
+            Color c = mine ? Ui.AMBER : i == 0 ? Ui.INK : Ui.SOFT_INK;
+            double base = Ui.baseline(g, rowFont, y, rowH);
+            Ui.text(g, String.valueOf(i + 1), c1, base, rowFont, c);
+            Ui.text(g, Lang.f("%d회", e.score), c2, base, rowFont, c);
+            Ui.text(g, "★ " + e.stars, c3, base, rowFont, mine ? Ui.AMBER : Ui.DIM);
+            String d = EndlessRecords.date(e.time);
+            Ui.text(g, d, c4 - Ui.width(g, d, rowFont), base, rowFont, mine ? Ui.AMBER : Ui.DIM);
+            y += rowH;
+        }
+        if (top.isEmpty()) y += rowH;
+        else y += (shown - Math.min(shown, top.size())) * rowH;
+        y += 12;
+        g.setColor(Ui.LINE);
+        g.setStroke(Ui.DASHED);
+        g.draw(new Line2D.Double(x, y - 0.5, x + innerW, y - 0.5));
+        y += 22;
+
+        String[] labels = {Lang.t("다시 도전"), Lang.t("처음 화면")};
+        Runnable[] actions = {this::startEndless, this::showTitle};
+        double bx = x;
+        for (int i = 0; i < labels.length; i++) {
             double bw = Button.widthFor(g, labels[i], null, 15, i == 0 ? Font.BOLD : Ui.MEDIUM, 16);
             out.add(new Button(new Rectangle2D.Double(bx, y, bw, btnH), labels[i], null, 15, Ui.MEDIUM, i == 0, false, new Color(14, 15, 38, 217), actions[i]));
             bx += bw + 8;

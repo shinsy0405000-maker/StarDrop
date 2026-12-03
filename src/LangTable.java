@@ -491,6 +491,26 @@ final class LangTable {
         add("과녁", "Bullseye", "的", "靶心");
         add("작은 블랙홀", "Tiny Black Hole", "小さなブラックホール", "小黑洞");
         add("왕관", "Crown", "王冠", "王冠");
+        // ---- v1.4.0: 무한 배달 랭킹
+        add("랭킹", "Ranking", "ランキング", "排行榜");
+        add("무한 배달 랭킹", "Endless Delivery Ranking", "無限配達ランキング", "无尽配送排行榜");
+        add("무한 배달 기록", "Endless Delivery Result", "無限配達の記録", "无尽配送记录");
+        add("목숨 3개로 몇 구역을 연속으로 배달하는지 겨뤄요. 점수가 같으면 별을 더 모은 판이 위예요.", "See how many zones in a row you can deliver with 3 lives. Ties go to the run with more stars.", "ライフ3つで何区域連続で配達できるかを競います。同点なら星を多く集めた方が上です。", "用3条命比拼能连续配送多少个区域。分数相同时，收集星星更多的一局排名更高。");
+        add("목숨", "Lives", "ライフ", "生命");
+        add("남은 목숨", "Lives left", "残りライフ", "剩余生命");
+        add("연속 배달", "Deliveries in a row", "連続配達", "连续配送");
+        add("그만하기", "End Run", "やめる", "结束本局");
+        add("다시 도전", "Try Again", "再挑戦", "再次挑战");
+        add("배달 끝", "RUN OVER", "配達終了", "配送结束");
+        add("모은 별 ★ %d", "Stars ★ %d", "集めた星 ★ %d", "收集星星 ★ %d");
+        add("신기록! 1위예요.", "New record! You're #1.", "新記録！1位です。", "新纪录！排名第1。");
+        add("%d위에 올랐어요.", "You placed #%d.", "%d位に入りました。", "排名第%d。");
+        add("아쉽게도 10위 안에 들지 못했어요.", "Not quite enough for the top 10.", "惜しくもトップ10には入れませんでした。", "很遗憾，没能进入前10名。");
+        add("배달을 하나도 못 해서 기록이 남지 않았어요.", "No deliveries this run, so nothing was recorded.", "配達が一つもなかったので記録は残りません。", "本局没有完成配送，因此没有留下记录。");
+        add("아직 기록이 없어요.", "No records yet.", "まだ記録がありません。", "还没有记录。");
+        add("순위", "Rank", "順位", "排名");
+        add("날짜", "Date", "日付", "日期");
+        add("포기", "Gave up", "ギブアップ", "放弃");
         return table;
     }
 }

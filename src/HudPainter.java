@@ -20,8 +20,9 @@ abstract class HudPainter extends WorldPainter {
         // 왼쪽 위: 운송장 (칸마다 작은 제목 + 값, 점선 칸막이)
         String[][] cells;
         if (endless) {
+            // 무한 배달: 발사 횟수 대신 이번 판의 연속 배달 수와 남은 목숨
             cells = new String[][]{{Lang.t("운송장"), "No. " + endlessSeed, "mono"}, {Lang.t("구역"), Lang.t(level.getName()), ""},
-                {Lang.t("별"), stars(starCount()), "star"}, {Lang.t("발사"), Lang.f("%d회", tries), "mono"}};
+                {Lang.t("별"), stars(starCount()), "star"}, {Lang.t("연속 배달"), Lang.f("%d회", runScore), "mono"}, {Lang.t("목숨"), "", "lives"}};
         } else {
             String no = String.format("No. %02d / %d", Campaign.stageOf(levelIndex) + 1, Campaign.STAGES);
             cells = new String[][]{{Lang.t("단계"), Campaign.chapterName(levelIndex), ""}, {Lang.t("운송장"), no, "mono"}, {Lang.t("구역"), Lang.t(level.getName()), ""},
@@ -33,7 +34,8 @@ abstract class HudPainter extends WorldPainter {
         for (int i = 0; i < cells.length; i++) {
             Font vf = valueFont(cells[i][2]);
             valueH = Math.max(valueH, Ui.lineHeight(g, vf));
-            widths[i] = Math.max(Ui.width(g, cells[i][0], label), Ui.width(g, cells[i][1], vf)) + 24 + (i < cells.length - 1 ? 1 : 0);
+            double valueW = cells[i][2].equals("lives") ? LIVES * 17 - 3 : Ui.width(g, cells[i][1], vf);
+            widths[i] = Math.max(Ui.width(g, cells[i][0], label), valueW) + 24 + (i < cells.length - 1 ? 1 : 0);
             waybillW += widths[i];
         }
         double inner = 6 + labelH + 1 + valueH + 6, waybillH = inner + 2;
@@ -47,7 +49,8 @@ abstract class HudPainter extends WorldPainter {
             Font vf = valueFont(cells[i][2]);
             double vh = Ui.lineHeight(g, vf), top = y + 1 + (inner - (labelH + 1 + vh)) / 2;   // 칸 안에서 세로 가운데
             Ui.text(g, cells[i][0], cx + 12, Ui.baseline(g, label, top, labelH), label, Ui.DIM);
-            Ui.text(g, cells[i][1], cx + 12, Ui.baseline(g, vf, top + labelH + 1, vh), vf, cells[i][2].equals("star") ? Ui.AMBER : Ui.INK);
+            if (cells[i][2].equals("lives")) drawLives(g, cx + 12, top + labelH + 1 + vh / 2, lives);
+            else Ui.text(g, cells[i][1], cx + 12, Ui.baseline(g, vf, top + labelH + 1, vh), vf, cells[i][2].equals("star") ? Ui.AMBER : Ui.INK);
             cx += widths[i];
             if (i < cells.length - 1) {                                 // 칸막이 점선
                 g.setColor(Ui.LINE);
@@ -112,6 +115,32 @@ abstract class HudPainter extends WorldPainter {
         if (kind.equals("mono")) return Ui.font(14, Font.PLAIN, true, 0);
         if (kind.equals("star")) return Ui.font(14, Font.BOLD, false, 0.1f);
         return Ui.font(14, Font.BOLD, false, 0);
+    }
+
+    /** 목숨 하트 3개: 남은 만큼 빨갛게 채우고, 잃은 것은 테두리만 (x 는 왼쪽, cy 는 세로 가운데) */
+    protected static void drawLives(Graphics2D g, double x, double cy, int left) {
+        for (int i = 0; i < LIVES; i++) {
+            java.awt.geom.Path2D heart = heart(x + i * 17 + 7, cy, 7);
+            if (i < left) {
+                g.setColor(Ui.DANGER);
+                g.fill(heart);
+            } else {
+                g.setColor(Ui.LINE);
+                g.setStroke(new BasicStroke(1.3f));
+                g.draw(heart);
+            }
+        }
+    }
+
+    /** 하트 모양 (cx, cy 가운데, r 은 반 폭) */
+    protected static java.awt.geom.Path2D heart(double cx, double cy, double r) {
+        java.awt.geom.Path2D p = new java.awt.geom.Path2D.Double();
+        double top = cy - r * 0.45;
+        p.moveTo(cx, cy + r * 0.95);
+        p.curveTo(cx - r * 1.35, cy + r * 0.05, cx - r * 0.95, top - r * 0.95, cx, top - r * 0.05);
+        p.curveTo(cx + r * 0.95, top - r * 0.95, cx + r * 1.35, cy + r * 0.05, cx, cy + r * 0.95);
+        p.closePath();
+        return p;
     }
 
     protected static String stars(int n) {

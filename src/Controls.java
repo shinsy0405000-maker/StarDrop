@@ -84,6 +84,10 @@ abstract class Controls extends Flight {
                 if (key == KeyEvent.VK_F1) openBugReport();
                 if (key == KeyEvent.VK_M) Sound.setMuted(!Sound.isMuted());
                 if (key == KeyEvent.VK_ESCAPE && !titleOpen) showTitle();
+                if (runOpen) {                       // 무한 배달 결과 판: Space·Enter 로 다시 도전
+                    if (key == KeyEvent.VK_SPACE || key == KeyEvent.VK_ENTER) startEndless();
+                    return;
+                }
                 if (titleOpen || levelsOpen || demo || level == null) return;
                 boolean firstPress = key != KeyEvent.VK_SPACE || !spaceDown;
                 if (key == KeyEvent.VK_SPACE) spaceDown = true;

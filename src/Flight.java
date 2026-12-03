@@ -67,8 +67,12 @@ abstract class Flight extends ScreenPainter {
             waitTimer -= dt;
             if (waitTimer <= 0) {
                 if (state == DEAD) {
-                    state = AIM;
-                    resetShot();
+                    if (endless && lives <= 0) {
+                        finishRun();                // 무한 배달: 목숨을 다 잃으면 판이 끝난다
+                    } else {
+                        state = AIM;
+                        resetShot();
+                    }
                 } else if (state == DEMO_WAIT && level != null) {
                     launch(level.getSolutionAngle(), level.getSolutionPower());
                 } else if (state == ARRIVE) {
@@ -152,6 +156,10 @@ abstract class Flight extends ScreenPainter {
             Sound.win();
             state = ARRIVE;                 // 불꽃을 잠깐 보여 준 뒤 영수증을 띄운다
             waitTimer = 0.9;
+            if (endless) {                  // 무한 배달: 연속 배달 수와 별을 센다
+                runScore++;
+                runStars += starCount();
+            }
             java.util.Set<Cosmetic> before = openCosmetics();
             if (!endless) {
                 progress[levelIndex] = Math.max(progress[levelIndex], starCount() + 1);
@@ -183,6 +191,7 @@ abstract class Flight extends ScreenPainter {
             addFloater(Lang.t(ship.getSteps() >= Rules.MAX_STEPS ? "연락 두절" : "우주 미아"), ship.getX(), ship.getY(), new Color(154, 160, 200));
         }
         if (!demo) {
+            if (endless) lives--;           // 무한 배달: 실패하면 목숨이 하나 준다
             boolean swallowed = result == Rules.CRASHED && ship.getCrashedInto() instanceof BlackHole;
             announce(AchievementStore.failed(swallowed, progress), null);
         }
@@ -198,7 +207,7 @@ abstract class Flight extends ScreenPainter {
         }
     }
 
-    private void addFloater(String text, double x, double y, Color color) {
+    protected void addFloater(String text, double x, double y, Color color) {
         floaters.add(new Object[]{text, Math.max(80, Math.min(Rules.W - 80, x)), Math.max(60, Math.min(Rules.H - 40, y)), 1.6, color});
     }
 }

@@ -63,6 +63,7 @@ public class StarDrop extends Controls {
 
     // ------------------------------------------------------------ 화면 전환과 구역 불러오기
     protected void showTitle() {
+        leaveRun();
         titleOpen = true;
         levelsOpen = false;
         endless = false;
@@ -70,6 +71,7 @@ public class StarDrop extends Controls {
     }
 
     protected void showLevels() {
+        leaveRun();
         titleOpen = false;
         levelsOpen = true;
         // 지금 하던 단계(처음이면 아직 못 끝낸 첫 단계)를 펼쳐 보여 준다
@@ -78,6 +80,7 @@ public class StarDrop extends Controls {
 
 
     protected void startCampaign(int index) {
+        leaveRun();
         titleOpen = false;
         levelsOpen = false;
         endless = false;
@@ -85,9 +88,22 @@ public class StarDrop extends Controls {
         loadLevel(Campaign.seed(index), Campaign.config(index), Campaign.firstTry(index), false);
     }
 
+    /** 무한 배달 새 판: 목숨 3개, 점수 0 에서 시작 */
     protected void startEndless() {
+        leaveRun();
+        lives = LIVES;
+        runScore = 0;
+        runStars = 0;
+        runRecorded = false;
+        runRank = 0;
+        nextEndless();
+    }
+
+    /** 무한 배달 다음 구역 (판은 그대로 이어진다) */
+    private void nextEndless() {
         titleOpen = false;
         levelsOpen = false;
+        runOpen = false;
         endless = true;
         endlessSeed = 1 + fx.nextInt(999_998);
         loadLevel(endlessSeed, LevelGenerator.endlessConfig(endlessSeed), 0, false);
@@ -104,7 +120,7 @@ public class StarDrop extends Controls {
             SwingUtilities.invokeLater(() -> {
                 if (ticket != loadTicket) return;
                 if (made != null) enterLevel(made, asDemo);
-                else if (endless) startEndless();             // 이 씨앗으로는 못 만들면 다른 씨앗으로
+                else if (endless) nextEndless();              // 이 씨앗으로는 못 만들면 다른 씨앗으로
             });
         });
         worker.setDaemon(true);
@@ -133,7 +149,17 @@ public class StarDrop extends Controls {
     }
 
     protected void retry() {
-        if (demo || state == LOADING) return;
+        if (demo || state == LOADING || runOpen) return;
+        if (endless && state == WIN) return;          // 무한 배달: 배달한 구역을 다시 해서 점수를 늘릴 수는 없다
+        if (endless && state == FLY) {                // 무한 배달: 날고 있는 중에 다시 조준하면 실패로 친다
+            lives--;
+            ghost = new ArrayList<>(trail);
+            addFloater(Lang.t("포기"), ship.getX(), ship.getY() - 30, new java.awt.Color(154, 160, 200));
+        }
+        if (endless && lives <= 0) {                  // 마지막 목숨까지 잃었으면 판이 끝난다
+            finishRun();
+            return;
+        }
         if (state == FLY) ghost = new ArrayList<>(trail);
         state = AIM;
         waitTimer = 0;
@@ -213,8 +239,47 @@ public class StarDrop extends Controls {
     }
 
     protected void nextLevel() {
-        if (!endless && levelIndex < Campaign.COUNT - 1) startCampaign(levelIndex + 1);
+        if (endless) nextEndless();
+        else if (levelIndex < Campaign.COUNT - 1) startCampaign(levelIndex + 1);
         else startEndless();
+    }
+
+    // ------------------------------------------------------------ 무한 배달 랭킹
+    /** 판을 끝낸다: 기록을 랭킹에 넣고 결과 판을 띄운다 (목숨을 다 잃었거나 "그만하기") */
+    protected void finishRun() {
+        recordRun();
+        thrusting = false;
+        Sound.thrust(false);
+        if (state == WIN || state == FLY || state == DEAD) {
+            state = AIM;
+            waitTimer = 0;
+            resetShot();
+        }
+        runOpen = true;
+    }
+
+    /** 이번 판 기록을 랭킹에 한 번만 넣는다 */
+    private void recordRun() {
+        if (runRecorded) return;
+        runRecorded = true;
+        runRank = EndlessRecords.add(runScore, runStars);
+    }
+
+    /** 무한 배달 도중에 다른 화면으로 나가면: 그때까지의 기록을 남기고 판을 닫는다 */
+    private void leaveRun() {
+        if (endless && !demo && !runRecorded) recordRun();
+        runOpen = false;
+    }
+
+    /** 무한 배달 랭킹 창 */
+    protected void openRanking() {
+        thrusting = false;
+        mouseDown = false;
+        armed = false;
+        SwingUtilities.invokeLater(() -> {
+            RankingWindow.open(this);
+            requestFocusInWindow();
+        });
     }
 
     public static void main(String[] args) {
