@@ -109,6 +109,7 @@ final class BugReport {
         else if (g.levelsOpen) where = Lang.f("구역 목록 (%s 단계)", Lang.t(Campaign.CHAPTERS[g.listChapter]));
         else if (g.level == null) where = Lang.t("구역 불러오는 중");
         else if (g.endless) where = Lang.f("무한 배달 No. %d", g.endlessSeed);
+        else if (g.daily) where = Lang.f("오늘의 배달 %s", DailyRecords.label(g.dailyDate));
         else where = Lang.f("%s 단계 %02d · %s (씨앗 %d)", Campaign.chapterName(g.levelIndex), Campaign.stageOf(g.levelIndex) + 1,
                 Lang.t(g.level.getName()), Campaign.seed(g.levelIndex));
         return Lang.t("버전") + ": " + Lang.t("별똥 택배") + " " + Rules.VERSION

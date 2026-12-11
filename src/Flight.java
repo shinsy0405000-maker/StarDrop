@@ -161,7 +161,10 @@ abstract class Flight extends ScreenPainter {
                 runStars += starCount();
             }
             java.util.Set<Cosmetic> before = openCosmetics();
-            if (!endless) {
+            if (daily) {                    // 오늘의 배달: 그날 최고 기록을 바꿨나
+                dailyNewBest = DailyRecords.add(dailyDate, tries, starCount(), ship.getTime());
+                copied = false;
+            } else if (!endless) {
                 progress[levelIndex] = Math.max(progress[levelIndex], starCount() + 1);
                 Progress.save(progress);
             }

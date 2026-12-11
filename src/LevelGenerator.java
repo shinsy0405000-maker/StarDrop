@@ -92,6 +92,74 @@ class LevelGenerator {
             return false;
         }
 
+        /** 빈자리를 찾는다. 찾으면 {x, y}, 못 찾으면 null */
+        double[] findSpot(Mulberry32 rng, double need) {
+            for (int k = 0; k < 160; k++) {
+                double x = 330 + rng.next() * 940, y = 110 + rng.next() * 680;
+                if (fits(x, y, need)) {
+                    used.add(new double[]{x, y, need});
+                    return new double[]{x, y};
+                }
+            }
+            return null;
+        }
+
+        /** 세레스와 소행성 띠: {0=세레스, x, y, 띠 속도, 바위 수, 각도·거리·크기 ...} */
+        boolean placeCeres(Mulberry32 rng, List<double[]> out) {
+            double[] at = findSpot(rng, 122);
+            if (at == null) return false;
+            int n = 12 + (int) (rng.next() * 5);
+            double a0 = rng.next() * Math.PI * 2, span = 3.3 + rng.next() * 0.8;
+            double[] q = new double[5 + n * 3];
+            q[0] = 10;
+            q[1] = at[0];
+            q[2] = at[1];
+            q[3] = (0.12 + rng.next() * 0.1) * (rng.next() < 0.5 ? -1 : 1);
+            q[4] = n;
+            for (int i = 0; i < n; i++) {
+                q[5 + i * 3] = a0 + span * i / (n - 1) + (rng.next() - 0.5) * 0.12;   // 띠를 따라 고르게, 조금씩 흩어지게
+                q[6 + i * 3] = 92 + rng.next() * 20;
+                q[7 + i * 3] = 5 + rng.next() * 4;
+            }
+            out.add(q);
+            return true;
+        }
+
+        /** 명왕성(0) · 하우메아(1) · 에리스(2): {11~13, x, y, 처음 각도, 도는 속도} */
+        boolean placeAt(Mulberry32 rng, int kind, double need, List<double[]> out) {
+            double[] at = findSpot(rng, need);
+            if (at == null) return false;
+            double phase = rng.next() * Math.PI * 2, dir = rng.next() < 0.5 ? -1 : 1;
+            double speed = switch (kind) {
+                case 0 -> 0.45 + rng.next() * 0.25;      // 명왕성과 카론이 서로 도는 빠르기
+                case 1 -> 1.0 + rng.next() * 0.5;        // 하우메아의 자전
+                default -> 0.6 + rng.next() * 0.3;       // 에리스의 위성 디스노미아
+            };
+            double orbit = kind == 2 ? 58 + rng.next() * 12 : 0;   // 디스노미아 궤도
+            out.add(new double[]{11 + kind, at[0], at[1], phase, speed * dir, orbit});
+            return true;
+        }
+
+        /** 세드나: 궤도 중심·기울기·처음 위치를 정하고, 16초 동안 지나갈 길이 모두 비어 있어야 놓는다 */
+        boolean placeSedna(Mulberry32 rng, List<double[]> out) {
+            for (int k = 0; k < 200; k++) {
+                double cx = 450 + rng.next() * 700, cy = 220 + rng.next() * 460;
+                double tilt = rng.next() * Math.PI, start = rng.next() * Math.PI * 2, dir = rng.next() < 0.5 ? -1 : 1;
+                boolean ok = true;
+                List<double[]> path = new ArrayList<>();
+                for (int i = 0; i <= 16 && ok; i++) {
+                    double[] p = Sedna.onOrbit(cx, cy, tilt, start + dir * Sedna.SPEED * i);
+                    ok = fits(p[0], p[1], Sedna.RADIUS + 6);
+                    path.add(p);
+                }
+                if (!ok) continue;
+                for (double[] p : path) used.add(new double[]{p[0], p[1], Sedna.RADIUS + 6});
+                out.add(new double[]{14, cx, cy, tilt, start, dir});
+                return true;
+            }
+            return false;
+        }
+
         /** 블랙홀이나 밀어내는 별을 count 개 놓는다 */
         boolean placeSimple(Mulberry32 rng, int count, double need, List<double[]> out) {
             for (int i = 0; i < count; i++) {
@@ -158,7 +226,15 @@ class LevelGenerator {
         }
         if (d.moonsLeft > 0) return null;
 
-        // 4) 절반의 확률로 좌우를 뒤집어 다양하게 만든 뒤, 실제 객체를 생성
+        // 4) 외딴 행성 (세레스 단계부터). 태양계 9단계 구역은 여기서 난수를 하나도 꺼내지 않으므로 예전과 똑같이 만들어진다
+        List<double[]> dwarfs = new ArrayList<>();    // {종류, x, y, 값들...}
+        for (int i = 0; i < cfg.ceres; i++) if (!d.placeCeres(rng, dwarfs)) return null;
+        for (int i = 0; i < cfg.pluto; i++) if (!d.placeAt(rng, 0, PlutoCharon.space(), dwarfs)) return null;
+        for (int i = 0; i < cfg.haumea; i++) if (!d.placeAt(rng, 1, Haumea.space(), dwarfs)) return null;
+        for (int i = 0; i < cfg.eris; i++) if (!d.placeAt(rng, 2, 82, dwarfs)) return null;
+        for (int i = 0; i < cfg.sedna; i++) if (!d.placeSedna(rng, dwarfs)) return null;
+
+        // 5) 절반의 확률로 좌우를 뒤집어 다양하게 만든 뒤, 실제 객체를 생성
         boolean flip = rng.next() < 0.5;
         List<CelestialBody> bodies = new ArrayList<>();
         List<Planet> planets = new ArrayList<>();
@@ -174,10 +250,38 @@ class LevelGenerator {
             double[] p = d.planets.get(i);
             if (p[3] > 0) bodies.add(new Moon(planets.get(i).getX(), p[1], p[3], p[4], flip ? -p[5] : p[5], flip ? Math.PI - p[6] : p[6]));
         }
+        // 외딴 행성은 맨 뒤에 (좌우를 뒤집으면 각도와 도는 방향도 거울처럼 뒤집는다)
+        for (double[] q : dwarfs) bodies.addAll(dwarfBodies(q, flip));
         Wormhole wormhole = worm == null ? null
                 : new Wormhole(flip ? Rules.W - worm[0] : worm[0], worm[1], flip ? Rules.W - worm[2] : worm[2], worm[3]);
         return new Level(cfg.name, seed, flip ? Rules.W - d.sx : d.sx, d.sy, flip ? Rules.W - d.tx : d.tx, d.ty,
                 bodies, planets, wormhole, cfg.previewSteps);
+    }
+
+    /** 배치 기록 하나로 실제 천체를 만든다. flip 이면 좌우를 뒤집는다 (x → W - x, 각도 a → π - a, 도는 방향 반대) */
+    private static List<CelestialBody> dwarfBodies(double[] q, boolean flip) {
+        List<CelestialBody> out = new ArrayList<>();
+        double x = flip ? Rules.W - q[1] : q[1], y = q[2];
+        switch ((int) q[0]) {
+            case 10 -> {        // 세레스와 소행성 띠
+                int n = (int) q[4];
+                double[] ang = new double[n], dist = new double[n], size = new double[n];
+                for (int i = 0; i < n; i++) {
+                    ang[i] = flip ? Math.PI - q[5 + i * 3] : q[5 + i * 3];
+                    dist[i] = q[6 + i * 3];
+                    size[i] = q[7 + i * 3];
+                }
+                out.add(new Ceres(x, y, ang, dist, size, flip ? -q[3] : q[3]));
+            }
+            case 11 -> out.add(new PlutoCharon(x, y, flip ? Math.PI - q[3] : q[3], flip ? -q[4] : q[4]));
+            case 12 -> out.add(new Haumea(x, y, flip ? Math.PI - q[3] : q[3], flip ? -q[4] : q[4]));
+            case 13 -> {        // 에리스와 위성 디스노미아
+                out.add(new Eris(x, y));
+                out.add(new Moon(x, y, q[5], 7, flip ? -q[4] : q[4], flip ? Math.PI - q[3] : q[3]));
+            }
+            default -> out.add(new Sedna(x, y, flip ? Math.PI - q[3] : q[3], flip ? -q[4] : q[4], flip ? -q[5] : q[5]));
+        }
+        return out;
     }
 
     // ------------------------------------------------------------ 별 배치

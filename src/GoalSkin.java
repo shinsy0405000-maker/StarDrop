@@ -21,7 +21,8 @@ enum GoalSkin implements Cosmetic {
     PLANET  ("planet",   "작은 행성",    Unlock.achievement(Achievement.EARTH)),
     BULLSEYE("bullseye", "과녁",         Unlock.achievement(Achievement.ONE_SHOT)),
     VORTEX  ("vortex",   "작은 블랙홀",  Unlock.achievement(Achievement.SWALLOWED)),
-    CROWN   ("crown",    "왕관",         Unlock.achievement(Achievement.PERFECT));
+    CROWN   ("crown",    "왕관",         Unlock.achievement(Achievement.PERFECT)),
+    HEART   ("heart",    "명왕성의 하트", Unlock.achievement(Achievement.OUTER_TOUR));
 
     final String id, name;
     final Unlock unlock;
@@ -144,6 +145,20 @@ enum GoalSkin implements Cosmetic {
                 g.setStroke(new BasicStroke(1.2f));
                 g.draw(new Line2D.Double(x + 20, y - 16 - 3 * tw, x + 20, y - 16 + 3 * tw));
                 g.draw(new Line2D.Double(x + 20 - 3 * tw, y - 16, x + 20 + 3 * tw, y - 16));
+            }
+            case HEART -> {            // 명왕성의 하얀 하트 (톰보 영역)가 두근거린다
+                halo(g, x, y, pulse, new Color(255, 190, 200));
+                double beat = 1 + 0.08 * Math.max(0, Math.sin(anim * 6)) , s = 13 * beat;
+                Path2D h = new Path2D.Double();
+                h.moveTo(x, y + s);
+                h.curveTo(x - s * 1.5, y + s * 0.1, x - s, y - s * 1.1, x, y - s * 0.35);
+                h.curveTo(x + s, y - s * 1.1, x + s * 1.5, y + s * 0.1, x, y + s);
+                Paints.glow(g, x, y, 34, new Color(255, 200, 210, 80));
+                g.setColor(new Color(255, 244, 236));
+                g.fill(h);
+                g.setColor(new Color(220, 150, 130));
+                g.setStroke(new BasicStroke(1.4f));
+                g.draw(h);
             }
         }
     }

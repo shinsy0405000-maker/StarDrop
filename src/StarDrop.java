@@ -39,6 +39,10 @@ public class StarDrop extends Controls {
         // 새 버전이 있으면 알림 (누르면 내려받는 페이지가 열린다)
         UpdateCheck.start((version, url) -> notices.add(Lang.f("새 버전이 나왔어요 (v%s)", version),
                 Lang.t("눌러서 내려받는 페이지 열기"), new java.awt.Color(120, 190, 255), 12, () -> BugReport.browse(url)));
+        // 오늘의 배달을 아직 안 했으면 알림 (누르면 바로 시작)
+        if (DailyRecords.get(DailyRecords.today()) == null) {
+            notices.add(Lang.t("오늘의 배달이 도착했어요"), Lang.t("눌러서 오늘의 구역 시작"), Ui.MINT, 10, this::startDaily);
+        }
         installInput();
         showTitle();
         if (!GraphicsEnvironment.isHeadless()) GameLoop.start(this::frame);
@@ -67,6 +71,7 @@ public class StarDrop extends Controls {
         titleOpen = true;
         levelsOpen = false;
         endless = false;
+        daily = false;
         loadLevel(Campaign.seed(2), Campaign.config(2), Campaign.firstTry(2), true);     // 뒤에서 "달그림자"를 시범으로 날린다
     }
 
@@ -75,7 +80,7 @@ public class StarDrop extends Controls {
         titleOpen = false;
         levelsOpen = true;
         // 지금 하던 단계(처음이면 아직 못 끝낸 첫 단계)를 펼쳐 보여 준다
-        listChapter = level != null && !endless && !demo ? Campaign.chapterOf(levelIndex) : Campaign.chapterOf(firstUndone());
+        listChapter = level != null && !endless && !daily && !demo ? Campaign.chapterOf(levelIndex) : Campaign.chapterOf(firstUndone());
     }
 
 
@@ -84,8 +89,33 @@ public class StarDrop extends Controls {
         titleOpen = false;
         levelsOpen = false;
         endless = false;
+        daily = false;
         levelIndex = index;
         loadLevel(Campaign.seed(index), Campaign.config(index), Campaign.firstTry(index), false);
+    }
+
+    /** 오늘의 배달: 오늘 날짜로 만든 구역 (같은 날이면 누구나 같은 구역) */
+    protected void startDaily() {
+        leaveRun();
+        titleOpen = false;
+        levelsOpen = false;
+        endless = false;
+        daily = true;
+        copied = false;
+        dailyDate = DailyRecords.today();
+        loadLevel(DailyRecords.seed(dailyDate), DailyRecords.config(dailyDate), 0, false);
+    }
+
+    /** 오늘의 배달 결과를 글로 복사한다 (친구에게 붙여 넣어 보내기) */
+    protected void copyDaily() {
+        String text = DailyRecords.shareText(dailyDate);
+        if (text.isEmpty()) return;
+        try {
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(text), null);
+            copied = true;
+        } catch (Exception e) {
+            notices.add(Lang.t("복사하지 못했어요"), text, Ui.DANGER, 8, null);
+        }
     }
 
     /** 무한 배달 새 판: 목숨 3개, 점수 0 에서 시작 */
@@ -105,6 +135,7 @@ public class StarDrop extends Controls {
         levelsOpen = false;
         runOpen = false;
         endless = true;
+        daily = false;
         endlessSeed = 1 + fx.nextInt(999_998);
         loadLevel(endlessSeed, LevelGenerator.endlessConfig(endlessSeed), 0, false);
     }
@@ -121,6 +152,7 @@ public class StarDrop extends Controls {
                 if (ticket != loadTicket) return;
                 if (made != null) enterLevel(made, asDemo);
                 else if (endless) nextEndless();              // 이 씨앗으로는 못 만들면 다른 씨앗으로
+                else if (daily) loadLevel(seed + 1, cfg, 0, false);   // 오늘의 배달도 다음 씨앗으로 (누구에게나 같은 순서)
             });
         });
         worker.setDaemon(true);
@@ -139,7 +171,7 @@ public class StarDrop extends Controls {
         aimAngle = JsMath.atan2(level.getTargetY() - level.getStartY(), level.getTargetX() - level.getStartX());
         aimPower = 0.5;
         resetShot();
-        tip = !demo && !endless ? Campaign.tip(levelIndex) : null;
+        tip = !demo && !endless && !daily ? Campaign.tip(levelIndex) : null;
         if (demo) {
             state = DEMO_WAIT;
             waitTimer = 0.6;
@@ -160,6 +192,7 @@ public class StarDrop extends Controls {
             finishRun();
             return;
         }
+        if (daily && state == WIN) tries = 0;         // 오늘의 배달: 다시 도전하면 발사 횟수를 처음부터 센다
         if (state == FLY) ghost = new ArrayList<>(trail);
         state = AIM;
         waitTimer = 0;
@@ -239,7 +272,8 @@ public class StarDrop extends Controls {
     }
 
     protected void nextLevel() {
-        if (endless) nextEndless();
+        if (daily) retry();                           // 오늘의 배달에는 "다음 구역"이 없다: Space·Enter 는 다시 도전
+        else if (endless) nextEndless();
         else if (levelIndex < Campaign.COUNT - 1) startCampaign(levelIndex + 1);
         else startEndless();
     }

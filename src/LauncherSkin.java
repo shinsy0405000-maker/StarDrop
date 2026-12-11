@@ -19,7 +19,8 @@ enum LauncherSkin implements Cosmetic {
     HEX     ("hex",      "육각 발사대",    Unlock.stars(150)),
     PORTAL  ("portal",   "차원의 문",      Unlock.achievement(Achievement.WARP)),
     INFINITY("infinity", "무한 고리",      Unlock.achievement(Achievement.ENDLESS)),
-    SUN     ("sun",      "태양 발사대",    Unlock.achievement(Achievement.SOLAR_TOUR));
+    SUN     ("sun",      "태양 발사대",    Unlock.achievement(Achievement.SOLAR_TOUR)),
+    STAMP   ("stamp",    "출석 도장",      Unlock.achievement(Achievement.DAILY));
 
     final String id, name;
     final Unlock unlock;
@@ -120,6 +121,19 @@ enum LauncherSkin implements Cosmetic {
                 for (int i = 0; i < 16; i++) {
                     double a = i * Math.PI / 8 + anim * 0.3, len = i % 2 == 0 ? 11 : 6;
                     g.draw(new Line2D.Double(x + Math.cos(a) * 21, y + Math.sin(a) * 21, x + Math.cos(a) * (21 + len), y + Math.sin(a) * (21 + len)));
+                }
+            }
+            case STAMP -> {            // 빨간 출석 도장: 두 겹 원과 7개의 점(일주일)
+                g.setColor(new Color(235, 90, 80, 210));
+                g.setStroke(new BasicStroke(2.2f));
+                Paints.ring(g, x, y, 21);
+                g.setStroke(new BasicStroke(1.2f));
+                Paints.ring(g, x, y, 16);
+                for (int i = 0; i < 7; i++) {
+                    double a = -Math.PI / 2 + i * Math.PI * 2 / 7 + anim * 0.15;
+                    boolean lit = i <= (int) (anim * 1.5) % 8;
+                    g.setColor(lit ? new Color(255, 120, 100) : new Color(120, 60, 60, 150));
+                    Paints.circle(g, x + Math.cos(a) * 26, y + Math.sin(a) * 26, 2.4);
                 }
             }
         }

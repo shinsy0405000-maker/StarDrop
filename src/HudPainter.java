@@ -19,7 +19,11 @@ abstract class HudPainter extends WorldPainter {
     protected void drawHud(Graphics2D g, int w, int h, List<Widget> out) {
         // 왼쪽 위: 운송장 (칸마다 작은 제목 + 값, 점선 칸막이)
         String[][] cells;
-        if (endless) {
+        if (daily) {
+            // 오늘의 배달: 날짜, 별, 발사 횟수
+            cells = new String[][]{{Lang.t("오늘의 배달"), DailyRecords.label(dailyDate), "mono"}, {Lang.t("별"), stars(starCount()), "star"},
+                {Lang.t("발사"), Lang.f("%d회", tries), "mono"}};
+        } else if (endless) {
             // 무한 배달: 발사 횟수 대신 이번 판의 연속 배달 수와 남은 목숨
             cells = new String[][]{{Lang.t("운송장"), "No. " + endlessSeed, "mono"}, {Lang.t("구역"), Lang.t(level.getName()), ""},
                 {Lang.t("별"), stars(starCount()), "star"}, {Lang.t("연속 배달"), Lang.f("%d회", runScore), "mono"}, {Lang.t("목숨"), "", "lives"}};

@@ -23,13 +23,13 @@ final class LangTable {
         add("별똥", "STAR", "流れ星", "流星");
         add("택배", "DROP", "宅配便", "快递");
         add("엔진은 1.2초치뿐입니다. 행성의 중력을 빌려 소포를 휘돌려 보내세요. "
-                + "지구에서 태양까지 9단계, 144개 구역은 전부 자동 풀이기가 검증한 항로가 있고, 그 뒤로는 무한히 새 구역이 만들어집니다.",
+                + "지구에서 세드나까지 14단계, 224개 구역은 전부 자동 풀이기가 검증한 항로가 있고, 그 뒤로는 무한히 새 구역이 만들어집니다.",
             "Your engine has only 1.2 seconds of fuel. Borrow the planets' gravity to swing your parcel to its destination. "
-                + "From Earth to the Sun there are 9 stages and 144 zones, each with a route checked by the auto-solver, and after that new zones are made forever.",
+                + "From Earth to Sedna there are 14 stages and 224 zones, each with a route checked by the auto-solver, and after that new zones are made forever.",
             "エンジンは1.2秒分だけ。惑星の重力を借りて、小包を振り回して届けましょう。"
-                + "地球から太陽まで9ステージ・144区域すべてに自動ソルバーが確かめた航路があり、その先は新しい区域が無限に作られます。",
+                + "地球からセドナまで14ステージ・224区域すべてに自動ソルバーが確かめた航路があり、その先は新しい区域が無限に作られます。",
             "引擎只能工作1.2秒。借助行星的引力，把包裹甩向目的地。"
-                + "从地球到太阳共9个阶段、144个区域，每个都有自动求解器验证过的航线，之后还会无限生成新区域。");
+                + "从地球到赛德娜共14个阶段、224个区域，每个都有自动求解器验证过的航线，之后还会无限生成新区域。");
         add("취급주의 · 블랙홀 근처 배송", "FRAGILE · DELIVERY NEAR BLACK HOLES", "取扱注意 · ブラックホール付近配送", "小心轻放 · 黑洞附近配送");
         add("배달 시작", "Start Delivery", "配達開始", "开始配送");
         add("구역 목록", "Zones", "区域一覧", "区域列表");
@@ -511,6 +511,117 @@ final class LangTable {
         add("순위", "Rank", "順位", "排名");
         add("날짜", "Date", "日付", "日期");
         add("포기", "Gave up", "ギブアップ", "放弃");
+        // ---- v2.0.0: 외딴 행성 5단계, 오늘의 배달
+        add("세레스", "Ceres", "ケレス", "谷神星");
+        add("명왕성", "Pluto", "冥王星", "冥王星");
+        add("하우메아", "Haumea", "ハウメア", "妊神星");
+        add("에리스", "Eris", "エリス", "阋神星");
+        add("세드나", "Sedna", "セドナ", "赛德娜");
+        add("태양 단계: 태양계의 마지막입니다. 모든 천체가 하나씩 더 있고, 궤도는 더 크게 휘어야 합니다.", "Sun stage: the last stop in the solar system. Every kind of body appears once more, and orbits must bend further.", "太陽ステージ：太陽系の最後です。すべての天体が一つずつ増え、軌道はさらに大きく曲がらなければなりません。", "太阳阶段：太阳系的最后一站。每种天体各多一个，轨道需要弯得更大。");
+        add("세레스 단계: 이제 태양계 바깥쪽 외딴 행성으로 갑니다. 세레스 둘레의 소행성 띠에 부딪히면 파손입니다.", "Ceres stage: now we head for the remote worlds of the outer solar system. Hitting the asteroid belt around Ceres breaks the parcel.", "ケレスステージ：ここからは太陽系の外れにある遠い天体へ向かいます。ケレスの周りの小惑星帯にぶつかると破損です。", "谷神星阶段：现在前往太阳系外侧的偏远天体。撞上谷神星周围的小行星带就会损坏。");
+        add("명왕성 단계: 명왕성과 카론이 가운데 점을 함께 돕니다. 두 중력이 계속 자리를 바꿉니다.", "Pluto stage: Pluto and Charon orbit a shared point between them, so their two pulls keep changing places.", "冥王星ステージ：冥王星とカロンは間の一点を一緒に回ります。二つの重力が絶えず位置を変えます。", "冥王星阶段：冥王星和卡戎绕着中间的一点一起旋转，两股引力不断变换位置。");
+        add("하우메아 단계: 길쭉한 하우메아가 빠르게 자전해서, 끌어당기는 방향이 돌아갑니다.", "Haumea stage: elongated Haumea spins fast, so the direction of its pull keeps rotating.", "ハウメアステージ：細長いハウメアが速く自転するので、引っ張る向きが回転します。", "妊神星阶段：细长的妊神星自转很快，所以引力的方向会不断旋转。");
+        add("에리스 단계: 에리스는 작지만 아주 무겁습니다. 가까이 지나가면 크게 꺾입니다.", "Eris stage: Eris is small but very heavy. Pass close and you will turn sharply.", "エリスステージ：エリスは小さいけれどとても重い天体です。近くを通ると大きく曲がります。", "阋神星阶段：阋神星个头小却非常重，从附近经过会被大幅偏转。");
+        add("세드나 단계: 마지막입니다. 세드나는 긴 궤도를 따라 움직이고, 붉은 점선은 세드나가 지나갈 길입니다.", "Sedna stage: the final one. Sedna moves along a long orbit, and the red dotted line shows where it will go.", "セドナステージ：最後です。セドナは長い軌道に沿って動き、赤い点線はセドナがこれから通る道です。", "赛德娜阶段：最后一站。赛德娜沿着长长的轨道移动，红色虚线是它将要经过的路径。");
+        add("소행성대 입구", "Belt Entrance", "小惑星帯の入口", "小行星带入口");
+        add("바위 사이로", "Between the Rocks", "岩のあいだへ", "穿过岩石");
+        add("하얀 반점", "White Spots", "白い斑点", "白色亮斑");
+        add("오카토르 충돌구", "Occator Crater", "オッカトル・クレーター", "奥卡托陨石坑");
+        add("얼음 화산", "Ice Volcano", "氷の火山", "冰火山");
+        add("돌 부스러기", "Rubble", "石くず", "碎石");
+        add("소행성 호위대", "Asteroid Escort", "小惑星の護衛", "小行星护卫队");
+        add("틈새 지름길", "Gap Shortcut", "すきまの近道", "缝隙捷径");
+        add("바위 소나기", "Rock Shower", "岩のにわか雨", "岩石雨");
+        add("베스타 이웃", "Vesta's Neighbor", "ベスタのお隣", "灶神星的邻居");
+        add("띠 건너기", "Crossing the Belt", "帯を渡る", "穿越星带");
+        add("좁은 통로", "Narrow Passage", "狭い通路", "狭窄通道");
+        add("쌍둥이 바위", "Twin Rocks", "双子の岩", "双子岩");
+        add("위험한 틈", "Dangerous Gap", "危険なすきま", "危险缝隙");
+        add("혼잡한 띠", "Crowded Belt", "混雑した帯", "拥挤的星带");
+        add("세레스 마지막 구역", "Ceres Final Zone", "ケレス最後の区域", "谷神星最后区域");
+        add("하트 모양 땅", "Heart-Shaped Land", "ハート形の大地", "心形大地");
+        add("카론의 그림자", "Charon's Shadow", "カロンの影", "卡戎之影");
+        add("서로 도는 짝", "Dancing Pair", "回り合う二人", "互相环绕");
+        add("무게중심", "Barycenter", "重心", "质心");
+        add("톰보 영역", "Tombaugh Regio", "トンボー領域", "汤博区");
+        add("얼음 산맥", "Ice Mountains", "氷の山脈", "冰山脉");
+        add("질소 빙하", "Nitrogen Glacier", "窒素の氷河", "氮冰川");
+        add("뉴허라이즌스 항로", "New Horizons Route", "ニュー・ホライズンズ航路", "新视野号航线");
+        add("붉은 극관", "Red Polar Cap", "赤い極冠", "红色极冠");
+        add("짝꿍 궤도", "Partner Orbit", "相棒の軌道", "伙伴轨道");
+        add("아홉 번째였던 행성", "Once the Ninth Planet", "かつての第九惑星", "曾经的第九行星");
+        add("스푸트니크 평원", "Sputnik Planitia", "スプートニク平原", "斯普特尼克平原");
+        add("다섯 위성", "Five Moons", "五つの衛星", "五颗卫星");
+        add("얼어붙은 하트", "Frozen Heart", "凍った心", "冰封之心");
+        add("카론 너머", "Beyond Charon", "カロンの向こう", "卡戎之外");
+        add("명왕성 우체국", "Pluto Post Office", "冥王星郵便局", "冥王星邮局");
+        add("럭비공 행성", "Rugby-Ball World", "ラグビーボールの星", "橄榄球星球");
+        add("빠른 자전", "Fast Spin", "速い自転", "快速自转");
+        add("네 시간의 하루", "Four-Hour Day", "四時間の一日", "四小时的一天");
+        add("길쭉한 그림자", "Long Shadow", "細長い影", "细长的影子");
+        add("얼음 고리", "Ice Ring", "氷の環", "冰环");
+        add("붉은 점", "Red Spot", "赤い点", "红斑");
+        add("돌아가는 중력", "Rotating Gravity", "回る重力", "旋转的引力");
+        add("히이아카와 나마카", "Hiʻiaka and Namaka", "ヒイアカとナマカ", "妊卫一与妊卫二");
+        add("흔들리는 길", "Wobbling Path", "揺れる道", "摇晃的路");
+        add("고리 사이", "Between the Rings", "環のあいだ", "环之间");
+        add("원심력", "Centrifugal Force", "遠心力", "离心力");
+        add("회전 시간표", "Spin Timetable", "回転の時刻表", "旋转时刻表");
+        add("두 개의 끝", "Two Ends", "二つの端", "两端");
+        add("옆으로 도는 팽이", "Sideways Top", "横回りのコマ", "侧转的陀螺");
+        add("어지러운 구간", "Dizzy Stretch", "目が回る区間", "晕眩路段");
+        add("하우메아 마지막 구역", "Haumea Final Zone", "ハウメア最後の区域", "妊神星最后区域");
+        add("불화의 별", "Star of Discord", "不和の星", "纷争之星");
+        add("작고 무거운", "Small but Heavy", "小さくて重い", "小而沉重");
+        add("디스노미아", "Dysnomia", "ディスノミア", "阋卫一");
+        add("행성 퇴출 사건", "The Planet Demotion", "惑星降格事件", "行星除名事件");
+        add("하얀 얼음", "White Ice", "白い氷", "白色冰面");
+        add("먼 원일점", "Far Aphelion", "遠い遠日点", "遥远的远日点");
+        add("무거운 꺾임", "Heavy Turn", "重い曲がり角", "沉重的转弯");
+        add("위성과 함께", "With Its Moon", "衛星と一緒に", "与卫星同行");
+        add("차가운 빛", "Cold Light", "冷たい光", "冰冷之光");
+        add("밀도 시험", "Density Test", "密度テスト", "密度测试");
+        add("아슬아슬한 근접", "Close Pass", "ぎりぎりの接近", "惊险近飞");
+        add("2005년의 발견", "Discovered in 2005", "2005年の発見", "2005年的发现");
+        add("흩어진 원반", "Scattered Disc", "散乱円盤", "离散盘");
+        add("에리스의 궤도", "Orbit of Eris", "エリスの軌道", "阋神星轨道");
+        add("무게 겨루기", "Weight Contest", "重さ比べ", "质量较量");
+        add("에리스 끝자락", "Edge of Eris", "エリスの果て", "阋神星边缘");
+        add("붉은 방랑자", "Red Wanderer", "赤い放浪者", "红色流浪者");
+        add("1만 년의 궤도", "10,000-Year Orbit", "一万年の軌道", "万年轨道");
+        add("움직이는 천체", "Moving World", "動く天体", "移动的天体");
+        add("오르트 구름 가장자리", "Edge of the Oort Cloud", "オールトの雲の縁", "奥尔特云边缘");
+        add("길쭉한 타원", "Long Ellipse", "細長い楕円", "细长椭圆");
+        add("가장 먼 배달", "Farthest Delivery", "いちばん遠い配達", "最远的配送");
+        add("스쳐 가는 세드나", "Sedna Passing By", "すれ違うセドナ", "擦肩而过的赛德娜");
+        add("기다리는 길", "Waiting Path", "待つ道", "等待之路");
+        add("타이밍", "Timing", "タイミング", "时机");
+        add("붉은 꼬리", "Red Tail", "赤い尾", "红色尾迹");
+        add("아득한 원일점", "Distant Aphelion", "はるかな遠日点", "遥远远日点");
+        add("희미한 태양", "Faint Sun", "かすかな太陽", "微弱的太阳");
+        add("엇갈리는 궤도", "Crossing Orbits", "すれ違う軌道", "交错的轨道");
+        add("추격전", "The Chase", "追いかけっこ", "追逐战");
+        add("마지막 외딴 별", "Last Remote World", "最後の遠い星", "最后的偏远天体");
+        add("우주 끝 우체통", "Mailbox at the Edge", "宇宙の果てのポスト", "宇宙尽头的邮筒");
+        add("태양계 9단계의 별 432개를 모은다", "Collect all 432 stars in the 9 solar system stages", "太陽系9ステージの星432個を集める", "收集太阳系9个阶段的全部432颗星");
+        add("외딴 행성 일주", "Remote World Tour", "遠い星めぐり", "偏远天体巡游");
+        add("세드나 단계의 마지막 구역까지 배달한다", "Deliver to the final zone of the Sedna stage", "セドナステージの最後の区域まで配達する", "送达赛德娜阶段的最后一个区域");
+        add("매일 배달", "Daily Courier", "毎日配達", "每日配送");
+        add("오늘의 배달을 7일 연속으로 배달한다", "Complete Today's Delivery 7 days in a row", "今日の配達を7日連続で配達する", "连续7天完成今日配送");
+        add("명왕성의 하트", "Pluto's Heart", "冥王星のハート", "冥王星之心");
+        add("출석 도장", "Attendance Stamp", "皆勤スタンプ", "签到印章");
+        add("오늘의 배달", "Today's Delivery", "今日の配達", "今日配送");
+        add("오늘의 배달 %s", "Today's Delivery %s", "今日の配達 %s", "今日配送 %s");
+        add("오늘 최고 기록이에요!", "Today's best!", "今日のベスト記録です！", "今日最佳纪录！");
+        add("오늘 최고: 발사 %d회 · 별 %d개 · 연속 %d일째", "Today's best: %d launch(es) · %d star(s) · %d-day streak", "今日のベスト：発射%d回・星%d個・連続%d日目", "今日最佳：发射%d次 · %d颗星 · 连续第%d天");
+        add("결과 복사", "Copy Result", "結果をコピー", "复制结果");
+        add("복사했어요", "Copied!", "コピーしました", "已复制");
+        add("복사하지 못했어요", "Couldn't copy", "コピーできませんでした", "无法复制");
+        add("오늘의 배달이 도착했어요", "Today's Delivery has arrived", "今日の配達が届きました", "今日配送已送达");
+        add("눌러서 오늘의 구역 시작", "Click to start today's zone", "クリックで今日の区域を開始", "点击开始今天的区域");
+        add("별똥 택배 · 오늘의 배달 %s", "StarDrop · Today's Delivery %s", "流れ星宅配便・今日の配達 %s", "流星快递 · 今日配送 %s");
+        add("발사 %d회", "%d launch(es)", "発射%d回", "发射%d次");
+        add("연속 %d일째", "%d-day streak", "連続%d日目", "连续第%d天");
         return table;
     }
 }

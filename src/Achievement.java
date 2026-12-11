@@ -17,7 +17,9 @@ enum Achievement {
     ENDLESS   ("endless",    "끝없는 배달",     "무한 배달에서 20번 배달한다",                        20),
     PERFECT   ("perfect",    "완벽한 단계",     "한 단계의 별 48개를 모두 모은다",                    48),
     SOLAR_TOUR("solar_tour", "태양계 일주",     "태양 단계의 마지막 구역까지 배달한다",                 1),
-    ALL_STARS ("all_stars",  "별 수집가",       "모든 구역의 별 432개를 모은다",                     432);
+    ALL_STARS ("all_stars",  "별 수집가",       "태양계 9단계의 별 432개를 모은다",                  432),
+    OUTER_TOUR("outer_tour", "외딴 행성 일주",  "세드나 단계의 마지막 구역까지 배달한다",               1),
+    DAILY     ("daily",      "매일 배달",       "오늘의 배달을 7일 연속으로 배달한다",                 7);
 
     final String id, name, desc;
     final int goal;
@@ -56,8 +58,10 @@ enum Achievement {
                 }
                 yield best;
             }
-            case SOLAR_TOUR -> progress[Campaign.COUNT - 1] > 0 ? 1 : 0;
-            case ALL_STARS -> stars(progress, 0, Campaign.COUNT);
+            case SOLAR_TOUR -> progress[Campaign.SOLAR * Campaign.STAGES - 1] > 0 ? 1 : 0;   // 태양 단계 마지막 구역
+            case ALL_STARS -> stars(progress, 0, Campaign.SOLAR * Campaign.STAGES);         // 태양계 9단계만 센다
+            case OUTER_TOUR -> progress[Campaign.COUNT - 1] > 0 ? 1 : 0;                     // 세드나 단계 마지막 구역
+            case DAILY -> DailyRecords.longestStreak();
         };
     }
 

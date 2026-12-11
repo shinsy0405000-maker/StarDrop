@@ -32,7 +32,7 @@ abstract class TitlePainter extends HudPainter {
         Font ledeFont = Ui.font((float) ledeSize, Font.PLAIN, false, 0);
         double ledeMax = Math.min(40 * Ui.width(g, "0", ledeFont), w - padX * 2);
         List<String> lede = TextWrap.lines(g, Lang.t("엔진은 1.2초치뿐입니다. 행성의 중력을 빌려 소포를 휘돌려 보내세요. "
-                + "지구에서 태양까지 9단계, 144개 구역은 전부 자동 풀이기가 검증한 항로가 있고, 그 뒤로는 무한히 새 구역이 만들어집니다."), ledeFont, ledeMax);
+                + "지구에서 세드나까지 14단계, 224개 구역은 전부 자동 풀이기가 검증한 항로가 있고, 그 뒤로는 무한히 새 구역이 만들어집니다."), ledeFont, ledeMax);
 
         // 아래에서부터 쌓아 올린다 (CSS 의 justify-content: flex-end)
         Font keyFont = Ui.font(12, Font.PLAIN, false, 0), kbdFont = Ui.font(12, Font.PLAIN, true, 0);
@@ -66,8 +66,8 @@ abstract class TitlePainter extends HudPainter {
         for (int i = 0; i < lede.size(); i++) Ui.text(g, lede.get(i), padX, Ui.baseline(g, ledeFont, ledeTop + i * ledeLine, ledeLine), ledeFont, Ui.SOFT_INK);
 
         // 메뉴 버튼
-        String[] labels = {Lang.t("배달 시작"), Lang.t("구역 목록"), Lang.t("무한 배달"), Lang.t("랭킹"), Lang.t("스킨"), Lang.t("업적")};
-        Runnable[] actions = {() -> startCampaign(firstUndone()), this::showLevels, this::startEndless, this::openRanking, this::openSkins, this::openAchievements};
+        String[] labels = {Lang.t("배달 시작"), Lang.t("오늘의 배달"), Lang.t("구역 목록"), Lang.t("무한 배달"), Lang.t("랭킹"), Lang.t("스킨"), Lang.t("업적")};
+        Runnable[] actions = {() -> startCampaign(firstUndone()), this::startDaily, this::showLevels, this::startEndless, this::openRanking, this::openSkins, this::openAchievements};
         double bx = padX;
         for (int i = 0; i < labels.length; i++) {
             double bw = Button.widthFor(g, labels[i], null, 16, i == 0 ? Font.BOLD : Ui.MEDIUM, 22);

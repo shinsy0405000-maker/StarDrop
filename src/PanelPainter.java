@@ -27,7 +27,7 @@ abstract class PanelPainter extends TitlePainter {
         String total = Lang.f("모은 별 %d / %d", collected, progress.length * 3);
         Ui.text(g, total, w - padX - Ui.width(g, total, tf), headBase, tf, Ui.AMBER);
 
-        // 단계 탭: 지구 → 화성 → ... → 태양. 앞 단계를 끝내야 열린다
+        // 단계 탭: 지구 → 화성 → ... → 태양 / 세레스 → ... → 세드나. 앞 단계를 끝내야 열린다
         double tabY = padY + headH + 22, tabH = 8 + Ui.lineHeight(g, Ui.font(14, Font.BOLD, false, 0)) + 8 + 2, tx = padX;
         Font countFont = Ui.font(11, Font.PLAIN, true, 0);
         for (int c = 0; c < Campaign.CHAPTERS.length; c++) {
@@ -38,7 +38,7 @@ abstract class PanelPainter extends TitlePainter {
             String count = got + "/" + Campaign.STAGES * 3;
             String name = Lang.t(Campaign.CHAPTERS[c]);
             double bw = Button.widthFor(g, name, count, 14, Font.BOLD, 14);
-            if (tx + bw > w - padX && tx > padX) {                 // 줄이 넘치면 다음 줄로
+            if ((tx + bw > w - padX || c == Campaign.SOLAR) && tx > padX) {   // 줄이 넘치면, 또 외딴 행성 단계는 새 줄에서 시작
                 tx = padX;
                 tabY += tabH + 6;
             }
@@ -91,6 +91,13 @@ abstract class PanelPainter extends TitlePainter {
         double cw = Math.min(440, w - 32), innerW = cw - 2 - 52;
         int n = starCount();
         String note = n == 3 ? Lang.t("별 세 개를 모두 지났습니다.") : Lang.f("별 %d개를 놓쳤습니다. 별은 세 개를 모두 지나는 궤도 위에 놓여 있습니다.", 3 - n);
+        if (daily) {                    // 오늘의 배달: 오늘 최고 기록과 연속 일수
+            DailyRecords.Result best = DailyRecords.get(dailyDate);
+            if (best != null) {
+                note = (dailyNewBest ? Lang.t("오늘 최고 기록이에요!") + " " : "")
+                        + Lang.f("오늘 최고: 발사 %d회 · 별 %d개 · 연속 %d일째", best.tries, best.stars, DailyRecords.streak());
+            }
+        }
         List<String> noteLines = TextWrap.lines(g, note, noteFont, innerW);
         double rowH = Ui.lineHeight(g, dt), btnH = 10 + Ui.lineHeight(g, Ui.font(15, Ui.MEDIUM, false, 0)) + 10 + 2;
         double listH = 1 + 14 + rowH + 8 + rowH + 14 + 1;
@@ -115,11 +122,12 @@ abstract class PanelPainter extends TitlePainter {
         g.setTransform(old);
 
         double x = cx + 1 + 26, y = cy + 1 + 28;
-        String title = endless ? Lang.f("무한 배달 No. %d", endlessSeed)
+        String title = daily ? Lang.f("오늘의 배달 %s", DailyRecords.label(dailyDate))
+                : endless ? Lang.f("무한 배달 No. %d", endlessSeed)
                 : Lang.f("운송장 %s No. %02d · %s", Campaign.chapterName(levelIndex), Campaign.stageOf(levelIndex) + 1, Lang.t(level.getName()));
         // 언어에 따라 제목이 길어서 도장과 겹치면: "운송장" 을 빼고, 그래도 길면 끝을 … 로 줄인다
         double room = sx - 10 - x;
-        if (!endless && Ui.width(g, title, noFont) > room) {
+        if (!endless && !daily && Ui.width(g, title, noFont) > room) {
             title = String.format("%s No. %02d · %s", Campaign.chapterName(levelIndex), Campaign.stageOf(levelIndex) + 1, Lang.t(level.getName()));
         }
         while (title.length() > 4 && Ui.width(g, title, noFont) > room) title = title.substring(0, title.length() - 2) + "…";
@@ -166,6 +174,10 @@ abstract class PanelPainter extends TitlePainter {
         if (endless) {                  // 무한 배달: 같은 구역을 다시 하는 버튼 대신 판을 끝내는 버튼
             labels = new String[]{next, Lang.t("그만하기")};
             actions = new Runnable[]{this::nextLevel, this::finishRun};
+        }
+        if (daily) {                    // 오늘의 배달: 결과를 글로 복사해서 친구에게 보내기, 처음부터 다시 도전
+            labels = new String[]{copied ? Lang.t("복사했어요") : Lang.t("결과 복사"), Lang.t("다시 도전"), Lang.t("처음 화면")};
+            actions = new Runnable[]{this::copyDaily, this::retry, this::showTitle};
         }
         double bx = x;
         for (int i = 0; i < labels.length; i++) {

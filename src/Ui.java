@@ -91,7 +91,13 @@ final class Ui {
     /** 이 언어의 본문 글꼴 (언어 고르는 창에서 각 언어 이름을 그 언어 글꼴로 쓸 때) */
     static Font fontFor(Lang.Code code, float size, int style) {
         String family = familyFor(code);
-        if (family == null) return font(size, style, false, 0);
+        if (family == null) {
+            // 한국어·영어는 지금 고른 언어와 상관없이 들고 다니는 IBM Plex Sans KR 로 쓴다.
+            // (예전에는 font() 를 불러서, 일본어 화면이면 한글이 없는 일본어 글꼴로 "한국어"를 써서 네모로 깨졌다)
+            Font base = style == Font.BOLD ? BOLD : REGULAR;
+            if (base == null) base = new Font(Font.SANS_SERIF, style == Font.BOLD ? Font.BOLD : Font.PLAIN, 1);
+            return base.deriveFont(size);
+        }
         return new Font(family, style == Font.BOLD ? Font.BOLD : Font.PLAIN, 1).deriveFont(size);
     }
 

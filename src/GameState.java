@@ -29,9 +29,13 @@ abstract class GameState extends JPanel {
     protected boolean demo;                 // 처음 화면 뒤에서 정답을 자동으로 쏘는 시범
     protected boolean titleOpen, levelsOpen;
     protected boolean endless;              // 무한 배달 모드인가
-    protected int levelIndex;               // 캠페인 144구역 중 몇 번째인가 (단계 = levelIndex / 16)
+    protected int levelIndex;               // 캠페인 224구역 중 몇 번째인가 (단계 = levelIndex / 16)
     protected int listChapter;              // 구역 목록에서 보고 있는 단계
     protected long endlessSeed;
+    protected boolean daily;                // 오늘의 배달 모드인가
+    protected int dailyDate;                // 오늘의 배달 날짜 (20261211)
+    protected boolean dailyNewBest;         // 방금 배달로 오늘 최고 기록이 바뀌었나
+    protected boolean copied;               // 결과 복사 버튼을 눌렀나 (버튼 글자를 "복사했어요"로)
     // 무한 배달 한 판 (목숨 3개. 다 잃으면 판이 끝나고 연속 배달 수가 랭킹에 남는다)
     protected static final int LIVES = 3;
     protected int lives = LIVES;            // 남은 목숨
@@ -104,6 +108,8 @@ abstract class GameState extends JPanel {
     protected abstract void openSkins();
     protected abstract void openAchievements();
     protected abstract void openRanking();
+    protected abstract void startDaily();
+    protected abstract void copyDaily();
     protected abstract void finishRun();        // 무한 배달 판을 끝내고 결과를 보여 준다
 
     /** 지금 열려 있는 스킨 전부 (숨긴 유료 스킨은 빼고). 배달 뒤 새로 열린 스킨을 알리는 데 쓴다 */
